@@ -1,0 +1,63 @@
+<% const badgeRole = user.role === 'staff' ? 'Staf' : (user.role === 'manager' ? 'Manajer' : 'Direksi'); const fmt = function (n) { return Number(n || 0).toLocaleString('id-ID'); }; const erTxt = function (v) { return v == null ? '—' : v.toFixed(2).replace('.', ',') + ' %'; }; %>
+<%- include('partials/head', { pageTitle: 'Dasbor Marketing' }) %>
+<%- include('partials/topbar', { badge: badgeRole + ' · Marketing' }) %>
+<main class="wrap narrow" style="padding-bottom: 64px">
+  <div style="margin-top: 28px">
+    <h1>Dasbor Marketing</h1>
+    <p class="muted" style="margin-top: 6px"><%= user.team || 'Marketing' %> · <%= dateLabel %></p>
+  </div>
+  <% if (flash && platforms[flash]) { %><div class="flash" role="status">Data <%= platforms[flash].name %> minggu <%= weekLabel %> tersimpan.</div><% } %>
+  <% if (flash === 'masuk') { %><div class="flash" role="status">Absen masuk tercatat.</div><% } %>
+  <% if (flash === 'pulang') { %><div class="flash" role="status">Absen pulang tercatat.</div><% } %>
+  <% if (attendance) { %><%- include('partials/attendance') %><% } %>
+  <% if (user.role !== 'staff') { %><p style="margin-top: 14px"><a href="/dept/marketing">Tim &amp; laporan bulanan →</a></p><% } %>
+
+  <section class="section">
+    <div class="head"><h2>Interaksi mingguan</h2><p class="muted">Tingkat interaksi = (suka + komentar + dibagikan + disimpan) ÷ jangkauan. Kalau jangkauan kosong, dibagi tayangan.</p></div>
+    <div class="table-box">
+      <table style="min-width: 720px">
+        <thead><tr><th scope="col" style="width: 22%">Minggu</th><th scope="col" style="width: 13%">Tayangan IG</th><th scope="col" style="width: 13%">Interaksi IG</th><th scope="col" style="width: 13%">Pengikut IG</th><th scope="col" style="width: 13%">Tayangan TikTok</th><th scope="col" style="width: 13%">Interaksi TikTok</th><th scope="col" style="width: 13%">Pengikut TikTok</th></tr></thead>
+        <tbody>
+          <% history.forEach(function (h) { const ig = h.data.instagram, tt = h.data.tiktok; %>
+            <tr>
+              <th scope="row"><a href="?minggu=<%= h.week %>" style="text-decoration: none"><%= h.label %></a></th>
+              <td><%= ig ? fmt(ig.views) : '—' %></td><td style="font-weight: 600"><%= ig ? erTxt(ig.er) : '—' %></td><td><%= ig ? '+' + fmt(ig.followers_new) : '—' %></td>
+              <td><%= tt ? fmt(tt.views) : '—' %></td><td style="font-weight: 600"><%= tt ? erTxt(tt.er) : '—' %></td><td><%= tt ? '+' + fmt(tt.followers_new) : '—' %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <% if (user.role !== 'direksi') { %>
+  <section class="section">
+    <div class="head" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px">
+      <div><h2>Input data minggu <%= weekLabel %></h2><p class="muted">Salin dari Instagram Insights dan TikTok Analytics. Nanti terisi otomatis setelah API tersambung.</p></div>
+      <form method="get" action="/dept/marketing/kerja" style="display: flex; gap: 6px; margin: 0">
+        <label for="minggu" style="position: absolute; left: -9999px">Minggu</label>
+        <select id="minggu" name="minggu" style="height: 40px; width: auto"><% weekOptions.forEach(function (o) { %><option value="<%= o.w %>" <%= o.w === week ? 'selected' : '' %>><%= o.label %></option><% }) %></select>
+        <button class="btn light small" type="submit">Pilih</button>
+      </form>
+    </div>
+    <div class="grid wide">
+      <% Object.keys(platforms).forEach(function (p) { const c = current[p]; %>
+        <form class="card" method="post" action="/dept/marketing/mingguan" style="padding: 18px">
+          <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="platform" value="<%= p %>"><input type="hidden" name="week" value="<%= week %>">
+          <div style="display: flex; justify-content: space-between; gap: 8px"><h3><%= platforms[p].name %></h3><span class="pill <%= c ? 'ok' : 'no' %>"><%= c ? 'Sudah diisi' : 'Belum diisi' %></span></div>
+          <p class="muted" style="margin-top: 2px">Diisi manual tiap minggu</p>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px">
+            <div class="field" style="grid-column: 1 / -1"><label for="<%= p %>_reach"><%= platforms[p].reachLabel %></label><input id="<%= p %>_reach" name="reach" type="text" inputmode="numeric" value="<%= c ? c.reach : '' %>" placeholder="0"></div>
+            <% fields.forEach(function (f) { %>
+              <div class="field"><label for="<%= p %>_<%= f.key %>"><%= f.label %></label><input id="<%= p %>_<%= f.key %>" name="<%= f.key %>" type="text" inputmode="numeric" value="<%= c ? c[f.key] : '' %>" placeholder="0"></div>
+            <% }) %>
+          </div>
+          <button class="btn" type="submit" style="width: 100%; margin-top: 14px">Simpan <%= platforms[p].name %></button>
+        </form>
+      <% }) %>
+    </div>
+  </section>
+  <% } %>
+</main>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<%- include('partials/head', { pageTitle: 'Dasbor Operasional' }) %>
+<%- include('partials/topbar', { badge: 'Staf · Operasional' }) %>
+<main class="wrap narrow" style="padding-bottom: 64px">
+  <div style="margin-top: 28px">
+    <h1>Dasbor Operasional</h1>
+    <p class="muted" style="margin-top: 6px"><%= user.team %> · <%= dateLabel %></p>
+  </div>
+  <% if (flash === 'simpan') { %><div class="flash" role="status">Data tersimpan. Manajer kamu sudah bisa melihatnya.</div><% } %>
+  <% if (flash === 'masuk') { %><div class="flash" role="status">Absen masuk tercatat.</div><% } %>
+  <% if (flash === 'pulang') { %><div class="flash" role="status">Absen pulang tercatat.</div><% } %>
+
+  <%- include('partials/attendance') %>
+
+  <section class="section">
+    <form class="card" method="post" action="/dept/operasional/input" style="padding: 20px">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <% if (current && team.mode === 'record') { %><input type="hidden" name="id" value="<%= current.id %>"><% } %>
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px">
+        <h2><%= team.mode === 'daily' ? 'Input ' + team.name + ' harian' : (current ? 'Perbarui data' : 'Data baru') %></h2>
+        <% if (team.mode === 'daily') { %><span class="pill <%= current ? 'ok' : 'no' %>"><%= current ? 'Sudah diisi · bisa diubah' : 'Belum diisi' %></span><% } %>
+      </div>
+      <% if (team.mode === 'record') { %><p class="muted" style="margin-top: 4px">Isi yang sudah ada dulu. Tanggal berikutnya bisa dilengkapi nanti lewat tombol "Lengkapi".</p><% } %>
+
+      <div class="grid wide" style="margin-top: 16px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr))">
+        <div class="field">
+          <label for="entry_date"><%= team.dateLabel || 'Tanggal' %></label>
+          <input id="entry_date" name="entry_date" type="date" value="<%= current ? current.entry_date : date %>" max="<%= today %>" required style="height: 46px; padding: 0 12px; border: 1px solid #c6c6c6; border-radius: 10px; font: 15px var(--sans)">
+        </div>
+        <% team.fields.forEach(function (f) { const val = current ? current.data[f.key] : ''; %>
+          <div class="field"<%- f.type === 'text' && f.key === 'alasan' ? ' style="grid-column: 1 / -1"' : '' %>>
+            <label for="f_<%= f.key %>"><%= f.label %><%= f.required ? ' *' : '' %></label>
+            <% if (f.type === 'number') { %>
+              <input id="f_<%= f.key %>" name="<%= f.key %>" type="number" inputmode="numeric" min="0" step="1" value="<%= val === '' || val == null ? '' : val %>" placeholder="0" <%= f.required ? 'required' : '' %> style="height: 52px; padding: 0 12px; border: 1px solid #c6c6c6; border-radius: 10px; font: 600 20px var(--sans)">
+            <% } else if (f.type === 'decimal') { %>
+              <input id="f_<%= f.key %>" name="<%= f.key %>" type="number" inputmode="decimal" min="0" max="<%= f.max || '' %>" step="<%= f.step || 'any' %>" value="<%= val %>" style="height: 52px; padding: 0 12px; border: 1px solid #c6c6c6; border-radius: 10px; font: 600 20px var(--sans)">
+            <% } else if (f.type === 'date') { %>
+              <input id="f_<%= f.key %>" name="<%= f.key %>" type="date" value="<%= val || '' %>" style="height: 46px; padding: 0 12px; border: 1px solid #c6c6c6; border-radius: 10px; font: 15px var(--sans)">
+            <% } else if (f.type === 'select') { %>
+              <select id="f_<%= f.key %>" name="<%= f.key %>"><% f.options.forEach(function (o) { %><option <%= val === o ? 'selected' : '' %>><%= o %></option><% }) %></select>
+            <% } else { %>
+              <input id="f_<%= f.key %>" name="<%= f.key %>" type="text" maxlength="200" value="<%= val || '' %>">
+            <% } %>
+          </div>
+        <% }) %>
+      </div>
+      <button class="btn block" type="submit" style="margin-top: 20px">Simpan</button>
+      <% if (current && team.mode === 'record') { %><a href="/dept/operasional/kerja" style="display: block; text-align: center; margin-top: 10px; font-size: 14px; padding: 8px">Batal, buat data baru</a><% } %>
+    </form>
+  </section>
+
+  <section class="section">
+    <div class="head"><h2><%= team.mode === 'daily' ? 'Riwayat input' : 'Data berjalan' %></h2><p class="muted">40 data terakhir</p></div>
+    <div class="table-box">
+      <table style="min-width: <%= 160 + team.fields.length * 120 %>px">
+        <thead><tr>
+          <th scope="col"><%= team.dateLabel || 'Tanggal' %></th>
+          <% team.fields.forEach(function (f) { %><th scope="col"><%= f.label %></th><% }) %>
+          <th scope="col"></th>
+        </tr></thead>
+        <tbody>
+          <% if (!entries.length) { %><tr><td colspan="<%= team.fields.length + 2 %>" class="muted">Belum ada data.</td></tr><% } %>
+          <% entries.forEach(function (e) { %>
+            <tr>
+              <th scope="row" style="white-space: nowrap"><%= e.entry_date %></th>
+              <% team.fields.forEach(function (f) { const v = e.data[f.key]; %><td style="white-space: nowrap"><%= v === '' || v == null ? '—' : v %></td><% }) %>
+              <td><a href="/dept/operasional/kerja?<%= team.mode === 'daily' ? 'tanggal=' + e.entry_date : 'ubah=' + e.id %>" style="font-weight: 500; white-space: nowrap"><%= team.mode === 'daily' ? 'Ubah' : 'Lengkapi' %></a></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <%- include('partials/kpi-card', { kpi: kpi }) %>
+  </section>
+</main>
+</body>
+</html>

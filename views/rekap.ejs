@@ -1,0 +1,63 @@
+<%- include('partials/head', { pageTitle: 'Rekap ' + kinds[kind].toLowerCase() }) %>
+<%- include('partials/topbar', { badge: (user.role === 'direksi' ? 'Direksi' : 'Manajer') + ' · Rekap' }) %>
+<% const rp = function (v) { return 'Rp ' + Number(v || 0).toLocaleString('id-ID'); };
+   const num = function (v) { return Number(v || 0).toLocaleString('id-ID'); };
+   const show = function (t) { if (t.value == null) return '—'; if (t.money) return rp(t.value); if (t.rating) return Number(t.value).toFixed(2).replace('.', ','); return typeof t.value === 'number' ? num(t.value) : t.value; }; %>
+<main class="wrap" style="padding-bottom: 64px">
+  <div style="margin-top: 28px">
+    <h1>Rekap <%= kinds[kind].toLowerCase() %></h1>
+    <p class="muted" style="margin-top: 6px"><%= cur.label %> · otomatis dari input staf · dibandingkan dengan <%= prev.label %></p>
+  </div>
+
+  <nav class="jump" aria-label="Pilih periode" style="position: static">
+    <% Object.keys(kinds).forEach(function (k) { %><a href="?periode=<%= k %>"<%- k === kind ? ' aria-current="page" style="background: var(--ink); color: #fff; border-color: var(--ink)"' : '' %>><%= kinds[k] %></a><% }) %>
+  </nav>
+  <div style="display: flex; justify-content: space-between; gap: 8px; margin-top: 4px">
+    <a class="btn light small" href="?periode=<%= kind %>&geser=<%= offset - 1 %>">← Sebelumnya</a>
+    <% if (offset < 0) { %><a class="btn light small" href="?periode=<%= kind %>&geser=<%= offset + 1 %>">Berikutnya →</a><% } %>
+  </div>
+
+  <% depts.forEach(function (d) { %>
+    <section class="section" id="d-<%= d.key %>">
+      <div class="head"><h2><%= d.name %></h2><p class="muted"><%= d.staff %> staf · kehadiran <%= d.hadirPct == null ? '—' : d.hadirPct + ' %' %> (<%= d.hadir %> hari hadir, <%= d.telat %>× terlambat) · <%= d.laporan %> laporan harian</p></div>
+      <% if (d.tiles.length) { %>
+      <div class="grid">
+        <% d.tiles.forEach(function (t) { %>
+          <div class="card tile"><p class="label"><%= t.label %></p><p class="value" style="font-size: 22px"><%= show(t) %></p>
+            <% if (t.change != null) { %><p class="sub"><%= t.change > 0 ? '▲ ' + t.change : t.change < 0 ? '▼ ' + Math.abs(t.change) : '= 0' %> % dari periode sebelumnya</p><% } %></div>
+        <% }) %>
+      </div>
+      <% } %>
+      <% d.tables.forEach(function (tb) { %>
+        <h3 style="margin-top: 18px"><%= tb.title %></h3>
+        <div class="table-box stack" style="margin-top: 8px"><table>
+          <thead><tr><% tb.cols.forEach(function (c) { %><th scope="col"><%= c %></th><% }) %></tr></thead>
+          <tbody><% tb.rows.forEach(function (r) { %><tr><% r.forEach(function (v, i) { %><td data-label="<%= tb.cols[i] %>"><%= (tb.money || []).includes(i) ? rp(v) : (typeof v === 'number' ? num(v) : v) %></td><% }) %></tr><% }) %></tbody>
+        </table></div>
+      <% }) %>
+    </section>
+  <% }) %>
+
+  <section class="section">
+    <div class="head"><h2>Dari situs lain</h2><p class="muted">Jumlah isian dari Google Sheets situs karyawan & data HRD · tanpa gaji, rekening, NIK, atau kontak</p></div>
+    <% if (!sheetData.ready) { %>
+      <p class="muted">Belum tersambung. Isi variabel <strong>GOOGLE_SERVICE_ACCOUNT_JSON</strong> di Railway, lalu bagikan setiap spreadsheet ke email service account (Viewer).</p>
+    <% } else { %>
+      <div class="grid wide">
+        <% sheetData.items.forEach(function (s) { %>
+          <div class="card">
+            <h3><%= s.name %></h3>
+            <% if (s.error) { %><p class="muted" style="margin-top: 6px"><%= s.error %></p>
+            <% } else { %>
+              <p class="value" style="font-size: 26px; margin-top: 6px"><%= num(s.count) %></p>
+              <p class="muted"><%= s.label %><%= s.mode === 'total' ? ' · jumlah saat ini' : ' · total semua waktu ' + num(s.total) %></p>
+              <% if (s.groups.length) { %><div class="list" style="padding: 6px 0 0"><% s.groups.slice(0, 8).forEach(function (g) { %><div class="row"><span class="grow"><%= g[0] %></span><strong><%= g[1] %></strong></div><% }) %></div><% } %>
+            <% } %>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<%- include('partials/head', { pageTitle: 'Data karyawan' }) %>
+<%- include('partials/topbar', { badge: 'HRD' }) %>
+<main class="wrap" style="padding-bottom: 64px">
+  <a href="/dept/hrd/kerja" style="display: inline-block; margin-top: 20px; font-size: 14px; padding: 8px 0">← HRD</a>
+  <h1 style="margin-top: 8px">Data karyawan</h1>
+  <p class="muted" style="margin-top: 6px">Tanggal masuk, akhir masa percobaan, akhir kontrak, dan cuti. Dipakai untuk pengingat masa percobaan, kontrak habis, dan cuti habis.</p>
+  <% if (flash) { %><div class="flash" role="status">Data tersimpan.</div><% } %>
+
+  <section class="section">
+    <div class="table-box">
+      <table style="min-width: 1080px">
+        <thead><tr>
+          <th scope="col" style="width: 18%">Karyawan</th>
+          <th scope="col" style="width: 12%">Status</th>
+          <th scope="col" style="width: 13%">Tanggal masuk</th>
+          <th scope="col" style="width: 13%">Akhir masa percobaan</th>
+          <th scope="col" style="width: 13%">Akhir kontrak</th>
+          <th scope="col" style="width: 9%">Jatah cuti</th>
+          <th scope="col" style="width: 9%">Cuti terpakai</th>
+          <th scope="col" style="width: 13%"></th>
+        </tr></thead>
+        <tbody>
+          <% emps.forEach(function (e) { const f = 'f' + e.id; %>
+            <tr id="k<%= e.id %>">
+              <th scope="row"><%= e.name %><br><span class="muted"><%= departments[e.department] ? departments[e.department].name : '—' %><%= e.team ? ' · ' + e.team : '' %></span></th>
+              <td><select form="<%= f %>" name="emp_status" aria-label="Status <%= e.name %>" style="height: 40px; padding: 0 8px"><% Object.keys(empStatuses).forEach(function (k) { %><option value="<%= k %>" <%= e.emp_status === k ? 'selected' : '' %>><%= empStatuses[k] %></option><% }) %></select></td>
+              <td><input form="<%= f %>" type="date" name="join_date" value="<%= e.join_date || '' %>" aria-label="Tanggal masuk <%= e.name %>" style="height: 40px; border: 1px solid #c6c6c6; border-radius: 10px; padding: 0 8px; font: 14px var(--sans)"></td>
+              <td><input form="<%= f %>" type="date" name="probation_end" value="<%= e.probation_end || '' %>" aria-label="Akhir masa percobaan <%= e.name %>" style="height: 40px; border: 1px solid #c6c6c6; border-radius: 10px; padding: 0 8px; font: 14px var(--sans)"></td>
+              <td><input form="<%= f %>" type="date" name="contract_end" value="<%= e.contract_end || '' %>" aria-label="Akhir kontrak <%= e.name %>" style="height: 40px; border: 1px solid #c6c6c6; border-radius: 10px; padding: 0 8px; font: 14px var(--sans)"></td>
+              <td><input form="<%= f %>" type="number" min="0" max="60" name="leave_quota" value="<%= e.leave_quota %>" aria-label="Jatah cuti <%= e.name %>" style="width: 70px; height: 40px; border: 1px solid #c6c6c6; border-radius: 10px; text-align: center; font: 14px var(--sans)"></td>
+              <td><input form="<%= f %>" type="number" min="0" max="60" name="leave_used" value="<%= e.leave_used %>" aria-label="Cuti terpakai <%= e.name %>" style="width: 70px; height: 40px; border: 1px solid #c6c6c6; border-radius: 10px; text-align: center; font: 14px var(--sans)"></td>
+              <td><form id="<%= f %>" method="post" action="/dept/hrd/karyawan/<%= e.id %>" style="margin: 0"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn light small" type="submit">Simpan</button></form></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+</body>
+</html>

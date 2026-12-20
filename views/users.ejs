@@ -1,0 +1,116 @@
+<%- include('partials/head', { pageTitle: 'Akun karyawan' }) %>
+<%- include('partials/topbar', { badge: badge }) %>
+<main class="wrap" style="padding-bottom: 64px">
+  <div style="margin-top: 28px">
+    <h1>Akun karyawan</h1>
+    <p class="muted" style="margin-top: 6px">Buat akun, atur ulang kata sandi, ubah status, atau nonaktifkan karyawan yang mengundurkan diri. Akun baru wajib menyelesaikan onboarding dulu sebelum bisa membuka dasbor.</p>
+  </div>
+
+  <% if (created) { %>
+    <div class="flash" role="status" style="font-size: 15px">
+      <%= created.reset ? 'Kata sandi baru' : 'Akun dibuat' %> untuk <strong><%= created.email %></strong><%= created.onboarding ? ' (wajib onboarding saat pertama masuk)' : '' %>. Kata sandi: <strong style="font-family: monospace; font-size: 17px"><%= created.password %></strong><br>
+      <span style="font-size: 13px; color: #c6c6c6">Catat sekarang dan berikan ke karyawan. Kata sandi ini tidak ditampilkan lagi; karyawan bisa menggantinya lewat menu "Ganti kata sandi".</span>
+    </div>
+  <% } %>
+  <% if (error) { %><div class="error" role="alert"><%= error %></div><% } %>
+
+  <% if (typeof createdList !== 'undefined' && createdList && createdList.length) { %>
+    <section class="section">
+      <div class="flash" style="margin-top: 0">Akun awal dibuat (<%= createdList.length %> akun). Catat atau simpan tangkapan layar kata sandi di bawah sekarang — tidak ditampilkan lagi.</div>
+      <div class="table-box" style="margin-top: 10px">
+        <table style="min-width: 760px">
+          <thead><tr><th scope="col" style="width: 28%">Nama</th><th scope="col" style="width: 22%">Departemen</th><th scope="col" style="width: 30%">Email untuk masuk</th><th scope="col" style="width: 20%">Kata sandi</th></tr></thead>
+          <tbody>
+            <% createdList.forEach(function (a) { %>
+              <tr><th scope="row"><%= a.name %></th><td><%= departments[a.department].name %> · <%= a.role === 'manager' ? 'Manajer' : 'Staf' %></td><td><%= a.email %></td><td style="font-family: monospace; font-size: 15px"><%= a.password %></td></tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  <% } %>
+
+  <% if (canDireksi) { %>
+  <section class="section">
+    <form class="card" method="post" action="<%= base %>/awal" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div><h3>Akun awal departemen</h3><p class="muted">Finance &amp; GA 1+1 · HRD 1+1 · Operasional 6+1 · Sales 4+1 · Marketing 2+1 (staf + manajer). Akun yang sudah ada dilewati.</p></div>
+      <button class="btn small" type="submit" style="height: 44px">Buat akun awal</button>
+    </form>
+  </section>
+  <% } %>
+
+  <section class="section">
+    <form class="card" method="post" action="<%= base %>">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <h2>Tambah akun</h2>
+      <div class="grid wide" style="margin-top: 14px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr))">
+        <div class="field"><label for="name">Nama</label><input id="name" name="name" type="text" required></div>
+        <div class="field"><label for="email">Email untuk masuk</label><input id="email" name="email" type="email" required></div>
+        <div class="field"><label for="role">Jabatan</label><select id="role" name="role"><% Object.keys(roles).forEach(function (k) { %><option value="<%= k %>"><%= roles[k] %></option><% }) %></select></div>
+        <div class="field"><label for="department">Departemen</label><select id="department" name="department"><% if (canDireksi) { %><option value="">— (direksi)</option><% } %><% Object.keys(departments).forEach(function (k) { %><option value="<%= k %>"><%= departments[k].name %></option><% }) %></select></div>
+        <div class="field"><label for="team">Tim</label><input id="team" name="team" type="text" placeholder="contoh: Packing & shipping"></div>
+        <div class="field"><label for="join_date">Tanggal masuk</label><input id="join_date" name="join_date" type="date"></div>
+        <div class="field"><label for="password">Kata sandi</label><input id="password" name="password" type="text" minlength="8" autocomplete="off" placeholder="Kosongkan = dibuat otomatis"></div>
+        <div class="field"><label for="emp_status">Status</label><select id="emp_status" name="emp_status"><% Object.keys(empStatuses).forEach(function (k) { %><option value="<%= k %>" <%= k === 'probation' ? 'selected' : '' %>><%= empStatuses[k] %></option><% }) %></select></div>
+      </div>
+      <button class="btn" type="submit" style="margin-top: 16px">Buat akun &amp; kata sandi</button>
+    </form>
+  </section>
+
+  <section class="section">
+    <div class="table-box">
+      <table style="min-width: 1120px">
+        <thead><tr><th scope="col" style="width: 18%">Nama</th><th scope="col" style="width: 22%">Email</th><th scope="col" style="width: 16%">Departemen · tim</th><th scope="col" style="width: 10%">Jabatan</th><th scope="col" style="width: 14%">Status</th><th scope="col" style="width: 12%">Onboarding</th><th scope="col" style="width: 18%">Aksi</th></tr></thead>
+        <tbody>
+          <% users.forEach(function (u) { %>
+            <tr<%- u.active ? '' : ' style="color: #9b9b9b"' %>>
+              <th scope="row"><%= u.name %><%= u.active ? '' : ' (nonaktif)' %></th>
+              <td><%= u.email %></td>
+              <td><%= u.department ? departments[u.department].name : '—' %><%= u.team ? ' · ' + u.team : '' %></td>
+              <td><%= roles[u.role] %></td>
+              <td>
+                <% if (u.id !== user.id) { %>
+                <form method="post" action="<%= base %>/<%= u.id %>/status" style="display: flex; gap: 6px; margin: 0">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <label class="sr" for="st<%= u.id %>" style="position: absolute; left: -9999px">Status <%= u.name %></label>
+                  <select id="st<%= u.id %>" name="emp_status" style="height: 40px; padding: 0 8px"><% Object.keys(empStatuses).forEach(function (k) { %><option value="<%= k %>" <%= u.emp_status === k ? 'selected' : '' %>><%= empStatuses[k] %></option><% }) %></select>
+                  <button class="btn light small" type="submit">Simpan</button>
+                </form>
+                <% } else { %><%= empStatuses[u.emp_status] %><% } %>
+              </td>
+              <td>
+                <% if (u.role === 'direksi') { %>—<% } else { %>
+                  <% if (u.onboarding_done_at) { %><span class="pill ok">Selesai</span><% } else if (u.onboarding_required) { %><span class="pill no">Belum selesai</span><br><span class="muted" style="font-size: 12px">slide <%= u.onboarding_step %></span><% } else { %><span class="muted">Tidak wajib</span><% } %>
+                  <form method="post" action="<%= base %>/<%= u.id %>/onboarding" style="margin: 6px 0 0"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="wajib" value="<%= u.onboarding_required && !u.onboarding_done_at ? '0' : '1' %>"><button class="btn light small" type="submit"><%= u.onboarding_required && !u.onboarding_done_at ? 'Bebaskan' : (u.onboarding_done_at ? 'Wajibkan ulang' : 'Wajibkan') %></button></form>
+                <% } %>
+              </td>
+              <td>
+                <% if (u.id !== user.id) { %>
+                <div style="display: flex; flex-wrap: wrap; gap: 6px">
+                  <details style="width: 100%"><summary style="cursor: pointer; font-size: 13px; padding: 6px 0">Ubah nama / email / tim / departemen</summary>
+                    <form method="post" action="<%= base %>/<%= u.id %>/ubah" style="display: flex; flex-direction: column; gap: 6px; margin: 8px 0">
+                      <input type="hidden" name="_csrf" value="<%= csrf %>">
+                      <input type="text" name="name" value="<%= u.name %>" aria-label="Nama" required>
+                      <input type="email" name="email" value="<%= u.email %>" aria-label="Email" required>
+                      <input type="text" name="team" value="<%= u.team || '' %>" aria-label="Tim">
+                      <% if (u.role !== 'direksi') { %><select name="department" aria-label="Departemen"><% Object.keys(departments).forEach(function (k) { %><option value="<%= k %>" <%= u.department === k ? 'selected' : '' %>><%= departments[k].name %></option><% }) %></select><% } %>
+                      <button class="btn light small" type="submit">Simpan</button>
+                    </form>
+                  </details>
+                  <details style="width: 100%"><summary style="cursor: pointer; font-size: 13px; padding: 6px 0">Atur ulang kata sandi</summary>
+                    <form method="post" action="<%= base %>/<%= u.id %>/reset" style="display: flex; flex-direction: column; gap: 6px; margin: 8px 0"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="text" name="password" minlength="8" autocomplete="off" aria-label="Kata sandi baru" placeholder="Kosongkan = dibuat otomatis"><button class="btn light small" type="submit">Simpan kata sandi baru</button></form>
+                  </details>
+                  <form method="post" action="<%= base %>/<%= u.id %>/status" style="margin: 0"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="active" value="<%= u.active ? '0' : '1' %>"><button class="btn light small" type="submit"><%= u.active ? 'Nonaktifkan' : 'Aktifkan' %></button></form>
+                </div>
+                <% } else { %><span class="muted">Akun kamu</span><% } %>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+</body>
+</html>

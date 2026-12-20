@@ -1,0 +1,38 @@
+<%- include('partials/head', { pageTitle: 'Ekosistem brand' }) %>
+<div class="public">
+  <header>
+    <div class="wrap">
+      <div class="logo">ZUPAZUPAZUU</div>
+      <a class="btn light small" href="/login">Masuk Karyawan</a>
+    </div>
+  </header>
+  <main>
+    <div>
+      <p class="eyebrow">Ekosistem Zupazupazuu</p>
+      <h1>Satu rumah untuk delapan brand perhiasan.</h1>
+      <p class="slogan">Trust · Time · Together</p>
+      <dl class="values" aria-label="Nilai 3T">
+        <div><dt>Trust</dt><dd>Percaya pada kompetensi, bukan pada emosi &amp; relasi.</dd></div>
+        <div><dt>Time</dt><dd>Bekerja seefisien mungkin.</dd></div>
+        <div><dt>Together</dt><dd>Bekerja sebagai tim dan saling menghormati.</dd></div>
+      </dl>
+    </div>
+    <section class="brands" id="brand" aria-label="Brand kami">
+      <% brands.forEach(function (b) { %>
+        <% if (b.url) { %><a class="brand<%= b.dark ? ' dark' : '' %>" href="<%= b.url %>" target="_blank" rel="noopener"><% } else { %><div class="brand<%= b.dark ? ' dark' : '' %>"><% } %>
+          <span class="n"><%= b.name %></span>
+          <span class="m"><%= b.material %></span>
+          <span class="c"><%= b.channels %></span>
+        <% if (b.url) { %></a><% } else { %></div><% } %>
+      <% }) %>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <p>CV Sukses Mandiri Zupa · PT Megah Gemilang Indonesia<br>Jl. Bumi Lestari No. H11/12, Mangunjaya, Tambun Selatan, Kab. Bekasi, Jawa Barat 17510</p>
+      <p><a href="mailto:zupazupazuu@gmail.com">zupazupazuu@gmail.com</a> · <a href="mailto:ceo@zupazupazuu.net">ceo@zupazupazuu.net</a></p>
+    </div>
+  </footer>
+</div>
+</body>
+</html>

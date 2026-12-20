@@ -1,0 +1,67 @@
+<%- include('partials/head', { pageTitle: 'Dasbor direksi' }) %>
+<%- include('partials/topbar', { badge: 'Dasbor · direksi' }) %>
+<main class="wrap" style="padding-bottom: 64px">
+  <div style="margin-top: 28px">
+    <h1>Dasbor direksi</h1>
+    <p class="muted" style="margin-top: 6px"><%= dateLabel %></p>
+  </div>
+
+  <section class="section">
+    <div class="head"><h2>Departemen hari ini</h2><p class="muted">Klik untuk membuka dasbor departemen</p></div>
+    <div class="grid wide">
+      <% deptCards.forEach(function (d) { %>
+        <a class="card" href="/dept/<%= d.key %>" style="text-decoration: none; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; justify-content: space-between; gap: 8px"><h3><%= d.name %></h3><span class="muted"><%= d.managers.length ? 'Manajer: ' + d.managers.join(', ') : 'Belum ada manajer' %></span></div>
+          <div class="grid" style="grid-template-columns: repeat(3, minmax(0, 1fr))">
+            <div class="tile"><p class="label">Staf</p><p class="value" style="font-size: 22px"><%= d.summary.staff %></p></div>
+            <div class="tile"><p class="label">Absen</p><p class="value" style="font-size: 22px"><%= d.summary.present %></p></div>
+            <div class="tile"><p class="label">Lapor</p><p class="value" style="font-size: 22px"><%= d.summary.reported %></p></div>
+          </div>
+        </a>
+      <% }) %>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="head"><h2>Laporan bulanan manajer · <%= monthName %></h2><p class="muted">Dikirim manajer tiap bulan</p></div>
+    <div class="table-box">
+      <table style="min-width: 720px">
+        <thead><tr><th scope="col" style="width: 22%">Departemen</th><th scope="col" style="width: 20%">Manajer</th><th scope="col" style="width: 16%">Target</th><th scope="col" style="width: 20%">Kendala utama</th><th scope="col" style="width: 22%">Butuh keputusan</th></tr></thead>
+        <tbody>
+          <% deptCards.forEach(function (d) { %>
+            <tr>
+              <th scope="row"><a href="/dept/<%= d.key %>"><%= d.name %></a></th>
+              <td><%= d.mgr ? d.mgr.name : '—' %></td>
+              <td><%= d.mgr ? d.mgr.target : 'Belum lapor' %></td>
+              <td><%= d.mgr ? (d.mgr.main_issue || '—') : '—' %></td>
+              <td><%= d.mgr ? (d.mgr.needs_decision ? 'Ya' : 'Tidak') : '—' %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="head"><h2>Karyawan</h2><p class="muted">Akun aktif (di luar direksi)</p></div>
+    <div class="grid">
+      <div class="card tile dark"><p class="label">Total aktif</p><p class="value"><%= totalActive %></p></div>
+      <% Object.keys(empStatuses).forEach(function (k) { %>
+        <div class="card tile"><p class="label"><%= empStatuses[k] %></p><p class="value"><%= byStatus[k] || 0 %></p></div>
+      <% }) %>
+    </div>
+    <p style="margin-top: 12px"><a href="/direksi/karyawan">Kelola akun karyawan →</a></p>
+  </section>
+
+  <section class="section">
+    <div class="head"><h2>Rating toko</h2><p class="muted">Diisi manual harian oleh Admin marketplace</p></div>
+    <div class="grid">
+      <% [['shopee', 'Shopee'], ['tiktok', 'TikTok Shop']].forEach(function (r) { const x = ratings[r[0]]; %>
+        <div class="card tile"><p class="label">Rating <%= r[1] %></p><p class="value"><%= x ? x.value.toFixed(1).replace('.', ',') : '—' %></p><p class="sub"><%= x ? 'diisi ' + x.date : 'belum diisi' %></p></div>
+      <% }) %>
+    </div>
+    <p style="margin-top: 12px"><a href="/dept/marketing/kerja">Interaksi media sosial mingguan →</a></p>
+  </section>
+</main>
+</body>
+</html>

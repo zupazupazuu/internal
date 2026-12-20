@@ -1,0 +1,234 @@
+<% const badgeRole = user.role === 'staff' ? 'Staf' : (user.role === 'manager' ? 'Manajer' : 'Direksi'); %>
+<% const pageName = tab === 'hrd' ? 'HRD' : 'Finance & GA'; %>
+<%- include('partials/head', { pageTitle: 'Dasbor ' + pageName }) %>
+<%- include('partials/topbar', { badge: badgeRole + ' · ' + pageName }) %>
+<main class="wrap narrow" style="padding-bottom: 64px">
+  <div style="margin-top: 28px">
+    <h1>Dasbor <%= pageName %></h1>
+    <p class="muted" style="margin-top: 6px"><%= user.team || pageName %> · <%= dateLabel %></p>
+  </div>
+
+  <% const msgs = { transaksi: 'Transaksi tersimpan.', hapus: 'Transaksi dihapus.', lowongan: 'Lowongan ditambahkan.', update: 'Lowongan diperbarui.', masuk: 'Absen masuk tercatat.', laporan: 'Laporan terkirim. Manajer kamu sudah bisa melihatnya.', pulang: 'Absen pulang tercatat.' };
+     const errs = { kategori: 'Pilih kategori dulu.', nominal: 'Isi nominal lebih dari 0.', lowongan: 'Isi posisi dan departemen.' }; %>
+  <% if (flash && msgs[flash]) { %><div class="flash" role="status"><%= msgs[flash] %></div><% } %>
+  <% if (error && errs[error]) { %><div class="error" role="alert"><%= errs[error] %></div><% } %>
+
+  <% if (attendance) { %><%- include('partials/attendance') %><% } %>
+
+  <%- include('partials/fhr-tabs', { current: 'kerja', deptKey: dept.key }) %>
+
+  <% if (tab === 'finance') { %>
+    <nav class="jump" aria-label="Bagian halaman">
+      <a href="#transaksi">Keuangan harian</a><a href="#payroll">Payroll</a><% if (isLead) { %><a href="#pajak">Pajak</a><% } %>
+    </nav>
+    <section class="section" id="transaksi">
+      <div class="head"><h2>Pemasukan &amp; pengeluaran</h2><p class="muted"><%= isToday ? 'Hari ini' : fin.date %> · diinput tim Finance</p></div>
+      <div class="grid">
+        <div class="card tile"><p class="label">Pemasukan</p><p class="value" style="font-size: 22px"><%= rupiah(fin.day.inc) %></p></div>
+        <div class="card tile"><p class="label">Pengeluaran</p><p class="value" style="font-size: 22px"><%= rupiah(fin.day.exp) %></p></div>
+        <div class="card tile dark"><p class="label">Selisih</p><p class="value" style="font-size: 22px"><%= fin.day.net < 0 ? '−' : '' %><%= rupiah(Math.abs(fin.day.net)) %></p><p class="sub"><%= fin.day.count %> transaksi</p></div>
+      </div>
+      <div class="grid" style="margin-top: 10px">
+        <div class="card tile"><p class="label">Pemasukan <%= fin.monthName %></p><p class="value" style="font-size: 20px"><%= rupiah(fin.mon.inc) %></p></div>
+        <div class="card tile"><p class="label">Pengeluaran <%= fin.monthName %></p><p class="value" style="font-size: 20px"><%= rupiah(fin.mon.exp) %></p></div>
+        <div class="card tile"><p class="label">Selisih bulan ini</p><p class="value" style="font-size: 20px"><%= fin.mon.net < 0 ? '−' : '' %><%= rupiah(Math.abs(fin.mon.net)) %></p></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <form class="card" method="post" action="<%= base %>/transaksi" style="padding: 20px">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <h2>Input transaksi</h2>
+        <p class="label-up">Jenis</p>
+        <div class="chips">
+          <label class="chip" style="min-height: 52px; font-size: 16px; padding: 0 20px"><input type="radio" name="type" value="pemasukan" checked> Pemasukan</label>
+          <label class="chip" style="min-height: 52px; font-size: 16px; padding: 0 20px"><input type="radio" name="type" value="pengeluaran"> Pengeluaran</label>
+        </div>
+        <div class="grid wide" style="margin-top: 16px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr))">
+          <div class="field">
+            <label for="category">Kategori</label>
+            <select id="category" name="category" required>
+              <option value="">Pilih kategori…</option>
+              <optgroup label="Pemasukan"><% cfg.income.forEach(function (c) { %><option><%= c %></option><% }) %></optgroup>
+              <optgroup label="Pengeluaran"><% cfg.expense.forEach(function (c) { %><option><%= c %></option><% }) %></optgroup>
+            </select>
+          </div>
+          <div class="field">
+            <label for="amount">Nominal (Rp)</label>
+            <input id="amount" name="amount" type="text" inputmode="numeric" placeholder="contoh: 1.250.000" required style="font-size: 18px; font-weight: 600">
+          </div>
+          <div class="field">
+            <label for="tx_date">Tanggal</label>
+            <input id="tx_date" name="tx_date" type="date" value="<%= fin.date %>" style="height: 46px; padding: 0 12px; border: 1px solid #c6c6c6; border-radius: 10px; font: 15px var(--sans)">
+          </div>
+          <div class="field">
+            <label for="note">Keterangan (opsional)</label>
+            <input id="note" name="note" type="text" maxlength="300" placeholder="contoh: PO supplier Yiwu">
+          </div>
+        </div>
+        <p class="label-up">Metode</p>
+        <div class="chips">
+          <% cfg.methods.forEach(function (m, i) { %><label class="chip"><input type="radio" name="method" value="<%= m %>" <%= i === 0 ? 'checked' : '' %>><%= m %></label><% }) %>
+        </div>
+        <p class="muted" style="margin-top: 12px">Pastikan jenis cocok dengan kategori: kategori pemasukan hanya untuk Pemasukan, dan sebaliknya.</p>
+        <button class="btn block" type="submit" style="margin-top: 18px">Simpan transaksi</button>
+      </form>
+    </section>
+
+    <section class="section">
+      <div class="head" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px">
+        <div><h2>Transaksi <%= isToday ? 'hari ini' : fin.date %></h2><p class="muted">Pilih tanggal lain untuk melihat riwayat</p></div>
+        <form method="get" action="<%= base %>/kerja" style="display: flex; gap: 6px; margin: 0">
+          <input type="hidden" name="tab" value="keuangan">
+          <label for="lihat" style="position: absolute; left: -9999px">Tanggal</label>
+          <input id="lihat" type="date" name="tanggal" value="<%= fin.date %>" style="height: 40px; padding: 0 10px; border: 1px solid #c6c6c6; border-radius: 999px; font: 14px var(--sans)">
+          <button class="btn light small" type="submit">Lihat</button>
+        </form>
+      </div>
+      <div class="card list">
+        <% if (!fin.list.length) { %><p class="muted" style="padding: 14px 0">Belum ada transaksi.</p><% } %>
+        <% fin.list.forEach(function (t) { %>
+          <div class="row">
+            <div class="grow">
+              <p class="name"><%= t.category %></p>
+              <p class="muted"><%= t.method %> · <%= t.by_name %> · <%= t.time %><%= t.note ? ' · ' + t.note : '' %></p>
+            </div>
+            <span style="font-weight: 600; font-size: 16px; white-space: nowrap"><%= t.type === 'pemasukan' ? '+ ' : '− ' %><%= rupiah(t.amount) %></span>
+            <form method="post" action="<%= base %>/transaksi/<%= t.id %>/hapus" style="margin: 0">
+              <input type="hidden" name="_csrf" value="<%= csrf %>">
+              <button class="btn light small" type="submit" aria-label="Hapus transaksi <%= t.category %>">Hapus</button>
+            </form>
+          </div>
+        <% }) %>
+      </div>
+    </section>
+
+    <% if (fin.byCat.length) { %>
+    <section class="section">
+      <div class="head"><h2>Per kategori · <%= fin.monthName %></h2></div>
+      <div class="card list">
+        <% fin.byCat.forEach(function (c) { %>
+          <div class="row"><span class="grow"><%= c.category %> <span class="muted">· <%= c.type %></span></span><span style="font-weight: 600"><%= rupiah(c.total) %></span></div>
+        <% }) %>
+      </div>
+    </section>
+    <% } %>
+  <% } %>
+
+  <% if (tab === 'finance') { %>
+    <section class="section" id="payroll">
+      <div class="head"><h2>Ceklis payroll · <%= pay.label %></h2><p class="muted"><%= pay.done %> dari <%= pay.steps.length %> selesai · ketuk untuk centang / batal</p></div>
+      <div style="height: 8px; background: #ededed; border-radius: 999px; overflow: hidden; margin-bottom: 14px"><div style="width: <%= Math.round(pay.done / pay.steps.length * 100) %>%; height: 100%; background: var(--ink)"></div></div>
+      <% pay.steps.forEach(function (s, i) { %>
+        <form method="post" action="<%= base %>/payroll" style="margin: 0 0 8px">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="hidden" name="step" value="<%= s.key %>">
+          <button type="submit" class="check" style="width: 100%; text-align: left; font: inherit; font-size: 16px">
+            <span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 6px; border: 2px solid var(--ink); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: <%= s.done ? 'var(--ink)' : '#fff' %>; color: #fff; font-size: 15px"><%= s.done ? '✓' : '' %></span>
+            <span><%= i + 1 %>. <%= s.label %><% if (s.done) { %><br><span class="muted" style="font-size: 12px"><%= s.by %> · <%= s.at %></span><% } %></span>
+          </button>
+        </form>
+      <% }) %>
+    </section>
+  <% } %>
+
+  <% if (tab === 'finance' && isLead) { %>
+    <section class="section" id="pajak">
+      <div class="head"><h2>Ceklis pajak · masa <%= tax.label %></h2><p class="muted"><%= tax.done %> dari <%= tax.total %> selesai · dikerjakan bulan ini untuk masa pajak bulan lalu</p></div>
+      <% tax.groups.forEach(function (g) { %>
+        <p class="label-up"><%= g.name %></p>
+        <% g.steps.forEach(function (s) { %>
+          <form method="post" action="<%= base %>/pajak" style="margin: 0 0 8px">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <input type="hidden" name="step" value="<%= s.key %>">
+            <button type="submit" class="check" style="width: 100%; text-align: left; font: inherit; font-size: 16px; justify-content: space-between; <%= s.overdue ? 'border-color: var(--ink); border-width: 2px' : '' %>">
+              <span style="display: flex; align-items: center; gap: 14px">
+                <span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 6px; border: 2px solid var(--ink); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: <%= s.done ? 'var(--ink)' : '#fff' %>; color: #fff; font-size: 15px"><%= s.done ? '✓' : '' %></span>
+                <span><%= s.label %><% if (s.done) { %><br><span class="muted" style="font-size: 12px"><%= s.by %> · <%= s.at %></span><% } %></span>
+              </span>
+              <% if (s.dueLabel) { %><span class="pill <%= s.overdue ? 'no' : 'ok' %>"><%= s.overdue ? 'Lewat batas · ' : '' %><%= s.dueLabel %></span><% } %>
+            </button>
+          </form>
+        <% }) %>
+      <% }) %>
+      <p class="muted" style="margin-top: 12px">Batas waktu umum PMK 81/2024: PPh disetor tgl 15 &amp; dilapor tgl 20 bulan berikutnya; PPN akhir bulan berikutnya. Kalau jatuh di hari libur, mundur ke hari kerja berikutnya. Pastikan dengan konsultan pajak untuk kasus khusus.</p>
+    </section>
+  <% } %>
+
+
+
+
+  <% if (tab === 'hrd' && user.role === 'staff') { %>
+    <section class="section" id="laporan-harian">
+      <div class="head"><h2>Laporan harian</h2><p class="muted">Ceklis tugas HRD hari ini</p></div>
+      <%- include('partials/daily-report') %>
+    </section>
+  <% } %>
+
+  <% if (tab === 'hrd') { %>
+    <section class="section">
+      <div class="head"><h2>Ringkasan HR</h2><p class="muted">Karyawan aktif<%= hrd.missingData ? ' · ' + hrd.missingData + ' karyawan belum diisi tanggal masuknya' : '' %></p></div>
+      <div class="grid">
+        <div class="card tile dark"><p class="label">Total karyawan</p><p class="value"><%= hrd.total %></p><p class="sub"><%= Object.keys(empStatuses).map(function (k) { return empStatuses[k] + ' ' + hrd.byStatus[k]; }).join(' · ') %></p></div>
+        <div class="card tile"><p class="label">Lowongan dibuka</p><p class="value"><%= hrd.openPositions %></p><p class="sub"><%= hrd.openNeeded %> orang dibutuhkan</p></div>
+        <div class="card tile"><p class="label">Masa percobaan</p><p class="value"><%= hrd.probation.length %></p></div>
+        <div class="card tile"><p class="label">Kontrak habis ≤ 30 hari</p><p class="value"><%= hrd.contractSoon.length %></p><p class="sub"><%= hrd.contractPast ? hrd.contractPast + ' sudah lewat' : '' %></p></div>
+        <div class="card tile"><p class="label">Cuti habis</p><p class="value"><%= hrd.leaveOut.length %></p></div>
+      </div>
+      <p style="margin-top: 12px"><a href="<%= base %>/karyawan">Isi data karyawan (tanggal masuk, masa percobaan, kontrak, cuti) →</a></p>
+      <p style="margin-top: 6px"><a href="/dept/hrd/akun">Buat akun karyawan baru (email, kata sandi, departemen) &amp; pantau onboarding →</a></p>
+    </section>
+
+    <section class="section">
+      <div class="head"><h2>Rekrutmen berjalan</h2><p class="muted">Lowongan &amp; jumlah kandidat</p></div>
+      <div class="card list">
+        <% if (!hrd.vacancies.length) { %><p class="muted" style="padding: 14px 0">Belum ada lowongan.</p><% } %>
+        <% hrd.vacancies.forEach(function (v) { %>
+          <form class="row" method="post" action="<%= base %>/lowongan/<%= v.id %>" style="margin: 0">
+            <input type="hidden" name="_csrf" value="<%= csrf %>">
+            <div class="grow"><p class="name"><%= v.position %></p><p class="muted"><%= v.deptName %> · butuh <%= v.needed %> orang</p></div>
+            <label style="font-size: 13px; display: flex; align-items: center; gap: 6px">Kandidat <input type="number" name="candidates" min="0" value="<%= v.candidates %>" style="width: 72px; height: 40px; border: 1px solid #c6c6c6; border-radius: 10px; text-align: center; font: 15px var(--sans)"></label>
+            <label for="vs<%= v.id %>" style="position: absolute; left: -9999px">Status <%= v.position %></label>
+            <select id="vs<%= v.id %>" name="status" style="width: auto; height: 40px"><% cfg.vacancyStatuses.forEach(function (s) { %><option <%= v.status === s ? 'selected' : '' %>><%= s %></option><% }) %></select>
+            <button class="btn light small" type="submit">Simpan</button>
+          </form>
+        <% }) %>
+      </div>
+      <form class="card" method="post" action="<%= base %>/lowongan" style="margin-top: 10px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div class="field" style="flex: 2 1 200px"><label for="position">Posisi baru</label><input id="position" name="position" type="text" placeholder="contoh: Host live" required></div>
+        <div class="field" style="flex: 1 1 160px"><label for="vdept">Departemen</label><select id="vdept" name="department" required><% Object.keys(departments).forEach(function (k) { %><option value="<%= k %>"><%= departments[k].name %></option><% }) %></select></div>
+        <div class="field" style="flex: 0 1 100px"><label for="needed">Butuh</label><input id="needed" name="needed" type="text" inputmode="numeric" value="1"></div>
+        <button class="btn" type="submit" style="height: 46px">Tambah lowongan</button>
+      </form>
+    </section>
+
+    <section class="section">
+      <div class="grid wide">
+        <div class="card">
+          <h3>Masa percobaan</h3>
+          <div class="list" style="padding: 4px 0 0">
+            <% if (!hrd.probation.length) { %><p class="muted" style="padding: 10px 0">Tidak ada.</p><% } %>
+            <% hrd.probation.forEach(function (e) { %><div class="row"><span class="grow"><%= e.name %><br><span class="muted"><%= e.deptName %></span></span><span class="muted">selesai <%= e.probation_end || '—' %></span></div><% }) %>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Kontrak habis ≤ 30 hari</h3>
+          <div class="list" style="padding: 4px 0 0">
+            <% if (!hrd.contractSoon.length) { %><p class="muted" style="padding: 10px 0">Tidak ada.</p><% } %>
+            <% hrd.contractSoon.forEach(function (e) { %><div class="row"><span class="grow"><%= e.name %><br><span class="muted"><%= e.deptName %></span></span><span style="font-weight: 600"><%= e.contract_end %></span></div><% }) %>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Cuti habis</h3>
+          <div class="list" style="padding: 4px 0 0">
+            <% if (!hrd.leaveOut.length) { %><p class="muted" style="padding: 10px 0">Tidak ada.</p><% } %>
+            <% hrd.leaveOut.forEach(function (e) { %><div class="row"><span class="grow"><%= e.name %><br><span class="muted"><%= e.deptName %></span></span><span class="muted"><%= e.leave_used %> / <%= e.leave_quota %> hari</span></div><% }) %>
+          </div>
+        </div>
+      </div>
+    </section>
+  <% } %>
+</main>
+</body>
+</html>

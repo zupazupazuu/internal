@@ -1,0 +1,31 @@
+<%- include('partials/head', { pageTitle: 'Masuk karyawan' }) %>
+<div class="login">
+  <div class="side">
+    <a class="brandmark" href="/" style="font-size: 24px">ZUPAZUPAZUU</a>
+    <p style="font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: #c6c6c6; font-weight: 600">Khusus karyawan</p>
+    <p style="font-size: 13px; color: #9b9b9b">CV Sukses Mandiri Zupa · PT Megah Gemilang Indonesia</p>
+  </div>
+  <div class="formside">
+    <form method="post" action="/login" autocomplete="on">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div>
+        <h2 style="font-family: var(--sans); font-size: 28px; font-weight: 600">Masuk</h2>
+        <p class="muted" style="font-size: 15px; margin-top: 8px">Pakai akun karyawan dari HRD.</p>
+      </div>
+      <% if (error) { %><div class="error" role="alert"><%= error %></div><% } %>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" required value="<%= email %>" autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="password">Kata sandi</label>
+        <input id="password" name="password" type="password" required autocomplete="current-password">
+      </div>
+      <button class="btn" type="submit">Masuk</button>
+      <p class="muted" style="text-align: center">Lupa kata sandi? Hubungi HRD.</p>
+      <a href="/" style="align-self: center; font-size: 14px; padding: 8px 0">← Kembali ke website publik</a>
+    </form>
+  </div>
+</div>
+</body>
+</html>

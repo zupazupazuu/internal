@@ -1,0 +1,27 @@
+<header class="topbar">
+  <div class="wrap">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <a class="brandmark" href="/">ZUPAZUPAZUU</a>
+      <span class="badge"><%= badge %></span>
+    </div>
+    <nav>
+      <% if (typeof onboardingPending !== 'undefined' && onboardingPending) { %>
+      <span class="who">Halo, <%= user ? user.name : '' %></span>
+      <% } else { %>
+      <% if (user && user.role === 'direksi') { %>
+        <a href="/direksi">Dasbor direksi</a>
+        <a href="/direksi/karyawan">Akun karyawan</a>
+      <% } %>
+      <% if (user && user.role !== 'direksi' && user.department === 'hrd') { %><a href="/dept/hrd/akun">Akun karyawan</a><% } %>
+      <% if (user && user.role !== 'staff') { %><a href="/rekap">Rekap</a><% } %>
+      <% if (typeof hasSop !== 'undefined' && hasSop) { %><a href="/sop">Tutorial &amp; SOP</a><% } %>
+      <a href="/akun/password">Ganti kata sandi</a>
+      <span class="who">Halo, <%= user ? user.name : '' %></span>
+      <% } %>
+      <form method="post" action="/logout" style="margin: 0">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn-ghost" type="submit">Keluar</button>
+      </form>
+    </nav>
+  </div>
+</header>

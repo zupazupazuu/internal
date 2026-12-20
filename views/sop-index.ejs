@@ -1,0 +1,52 @@
+<%- include('partials/head', { pageTitle: 'Tutorial & SOP' }) %>
+<%- include('partials/topbar', { badge: 'Tutorial & SOP' }) %>
+<main class="wrap narrow" style="padding-bottom: 64px">
+  <div style="margin-top: 28px">
+    <h1>Tutorial &amp; SOP</h1>
+    <p class="muted" style="margin-top: 6px">Semua langkah kerja dan cara pakai sistem dalam satu tempat.</p>
+  </div>
+
+  <form method="get" action="/sop" role="search" style="display: flex; gap: 8px; margin-top: 20px">
+    <label for="q" style="position: absolute; left: -9999px">Cari di SOP</label>
+    <input id="q" name="q" type="search" value="<%= q %>" placeholder="Cari, misalnya: stock opname, retur, PDP, Desty" style="height: 52px; flex: 1; padding: 0 14px; border: 1px solid #c6c6c6; border-radius: 12px; font: 16px var(--sans)">
+    <button class="btn" type="submit" style="height: 52px">Cari</button>
+  </form>
+
+  <% if (results) { %>
+    <section class="section">
+      <div class="head"><h2>Hasil pencarian</h2><p class="muted"><%= results.length %> bab mengandung "<%= q %>"</p></div>
+      <div class="card list">
+        <% if (!results.length) { %><p class="muted" style="padding: 14px 0">Tidak ditemukan. Coba kata lain.</p><% } %>
+        <% results.forEach(function (r) { %>
+          <a class="row" href="/sop/<%= r.key %>/<%= r.slug %>" style="text-decoration: none; display: block">
+            <p class="name"><%= r.title %> <span class="muted" style="font-weight: 400">· <%= r.section %></span></p>
+            <% if (r.snippet) { %><p class="muted" style="margin-top: 4px"><%= r.snippet %></p><% } %>
+          </a>
+        <% }) %>
+      </div>
+    </section>
+  <% } %>
+
+  <section class="section">
+    <a class="card" href="/onboarding" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; text-decoration: none">
+      <span><strong>Employee Handbook (onboarding)</strong><br><span class="muted">Profil perusahaan, jam kerja, presensi, cuti, kewajiban, larangan, sanksi</span></span><span aria-hidden="true">→</span>
+    </a>
+  </section>
+
+  <% Object.keys(sections).forEach(function (key) { const list = data[key] || []; %>
+    <section class="section">
+      <div class="head"><h2><%= sections[key].name %></h2><p class="muted"><%= sections[key].intro %> · <%= list.length %> bab</p></div>
+      <div class="card list">
+        <% list.forEach(function (c, i) { %>
+          <a class="row" href="/sop/<%= key %>/<%= c.slug %>" style="text-decoration: none">
+            <span class="muted" style="width: 28px; flex-shrink: 0"><%= i + 1 %></span>
+            <span class="grow" style="font-weight: 500"><%= c.title %></span>
+            <span aria-hidden="true">→</span>
+          </a>
+        <% }) %>
+      </div>
+    </section>
+  <% }) %>
+</main>
+</body>
+</html>

@@ -1,0 +1,7 @@
+<% if (user.role !== 'staff') { %>
+<nav aria-label="Menu <%= deptKey === 'hrd' ? 'HRD' : 'Finance & GA' %>" style="margin-top: 18px; display: flex; gap: 6px; overflow-x: auto; border-bottom: 1px solid var(--line); padding-bottom: 0">
+  <% [['kerja', '/dept/' + deptKey + '/kerja', deptKey === 'hrd' ? 'HRD' : 'Finance & GA'], ['tim', '/dept/' + deptKey, 'Tim & laporan bulanan']].forEach(function (t) { %>
+    <a href="<%= t[1] %>" style="flex-shrink: 0; padding: 12px 14px; text-decoration: none; font-size: 14px; white-space: nowrap; margin-bottom: -1px; <%= current === t[0] ? 'font-weight: 600; border-bottom: 2px solid var(--ink)' : 'color: var(--muted); border-bottom: 2px solid transparent' %>"><%= t[2] %></a>
+  <% }) %>
+</nav>
+<% } %>

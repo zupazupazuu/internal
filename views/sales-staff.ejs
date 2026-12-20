@@ -1,0 +1,115 @@
+<%- include('partials/head', { pageTitle: 'Dasbor Sales' }) %>
+<%- include('partials/topbar', { badge: 'Staf · Sales' }) %>
+<main class="wrap narrow" style="padding-bottom: 64px">
+  <div style="margin-top: 28px">
+    <h1>Dasbor Sales</h1>
+    <p class="muted" style="margin-top: 6px"><%= user.team || 'Sales' %> · <%= dateLabel %></p>
+  </div>
+  <% if (flash === 'laporan') { %><div class="flash" role="status">Laporan terkirim. Manajer kamu sudah bisa melihatnya.</div><% } %>
+  <% if (flash === 'masuk') { %><div class="flash" role="status">Absen masuk tercatat.</div><% } %>
+  <% if (flash === 'pulang') { %><div class="flash" role="status">Absen pulang tercatat.</div><% } %>
+  <% if (error === 'wajib') { %><div class="error" role="alert">Permintaan pembeli dan poin sorotan wajib diisi.</div><% } %>
+
+  <%- include('partials/attendance') %>
+
+  <% if (!editing && current) { %>
+    <section class="section">
+      <div class="card" style="padding: 22px">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px"><h2>Laporan <%= date === today ? 'hari ini' : date %> terkirim</h2><a class="btn light small" href="?tanggal=<%= date %>&ubah=1" style="height: 40px">Ubah laporan</a></div>
+        <div class="list" style="padding: 8px 0 0">
+          <div class="row"><span class="grow muted">Permintaan</span><span style="flex: 2 1 240px; white-space: pre-line"><%= current.demand %></span></div>
+          <div class="row"><span class="grow muted">Sorotan</span><span style="flex: 2 1 240px; white-space: pre-line"><%= current.highlight %></span></div>
+          <div class="row"><span class="grow muted">Bukti tangkapan layar</span><span style="flex: 2 1 240px"><% if (current.screenshot_id) { %><a href="/dept/sales/bukti/<%= current.screenshot_id %>" target="_blank" rel="noopener">Lihat gambar</a><% } else { %>—<% } %></span></div>
+          <div class="row"><span class="grow muted">Durasi live</span><span style="flex: 2 1 240px"><%= durasi(current.live_minutes) %></span></div>
+          <div class="row"><span class="grow muted">Pendapatan</span><span style="flex: 2 1 240px; font-weight: 600"><%= rupiah(current.revenue) %></span></div>
+          <div class="row"><span class="grow muted">Diskon</span><span style="flex: 2 1 240px"><%= rupiah(current.discount) %></span></div>
+          <div class="row"><span class="grow muted">Cek pelanggaran</span><span style="flex: 2 1 240px"><%= current.violation_check ? 'Ya' : 'Tidak' %></span></div>
+          <div class="row"><span class="grow muted">Cek tampilan produk</span><span style="flex: 2 1 240px"><%= current.display_check ? 'Ya' : 'Tidak' %></span></div>
+          <div class="row"><span class="grow muted">Saran tampilan produk</span><span style="flex: 2 1 240px; white-space: pre-line"><%= current.suggestion || '—' %></span></div>
+        </div>
+      </div>
+    </section>
+  <% } else { %>
+    <section class="section">
+      <form class="card" method="post" action="/dept/sales/laporan-live" enctype="multipart/form-data" style="padding: 22px; display: flex; flex-direction: column; gap: 22px">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <div><h2>Laporan harian</h2><p class="muted" style="margin-top: 4px">Host live isi semua. Admin: kosongkan tangkapan layar dan isi 0 untuk durasi, pendapatan &amp; diskon.</p></div>
+
+        <div class="field"><label for="report_date">Tanggal *</label>
+          <input id="report_date" name="report_date" type="date" value="<%= date %>" max="<%= today %>" required style="height: 46px; padding: 0 12px; border: 1px solid #c6c6c6; border-radius: 10px; font: 15px var(--sans); max-width: 240px">
+        </div>
+
+        <div class="field"><label for="demand" style="font-size: 16px; font-weight: 600; color: var(--ink)">Permintaan pembeli *</label>
+          <span class="muted">Contoh: banyak yang meminta anting, medium love, minta lengkapin crystal, dll.</span>
+          <textarea id="demand" name="demand" rows="3" required placeholder="Tulis permintaan pembeli…"><%= current ? current.demand : '' %></textarea>
+        </div>
+
+        <div class="field"><label for="highlight" style="font-size: 16px; font-weight: 600; color: var(--ink)">Poin sorotan *</label>
+          <span class="muted">Poin penting dari pembeli. Contoh: gelang banyak yang komplain putus, minta penjelasan cleansing, edukasi video ukur cincin, dll.</span>
+          <textarea id="highlight" name="highlight" rows="3" required placeholder="Tulis poin penting dari pembeli…"><%= current ? current.highlight : '' %></textarea>
+        </div>
+
+        <div class="field"><label for="screenshot" style="font-size: 16px; font-weight: 600; color: var(--ink)">Bukti laporan (tangkapan layar)</label>
+          <span class="muted">Khusus live streaming. Kosongkan jika kamu admin. JPG / PNG, maks. 4 MB.<%= current && current.screenshot_id ? ' Sudah ada gambar; unggah lagi untuk mengganti.' : '' %></span>
+          <input id="screenshot" name="screenshot" type="file" accept="image/jpeg,image/png,image/webp" style="padding: 14px; border: 1px dashed #c6c6c6; border-radius: 12px; background: #fafafa; font: 14px var(--sans)">
+        </div>
+
+        <fieldset style="border: 0; padding: 0; margin: 0">
+          <legend style="font-size: 16px; font-weight: 600; padding: 0">Total jam &amp; menit live *</legend>
+          <span class="muted">Admin silakan isi 0.</span>
+          <div style="display: flex; gap: 10px; margin-top: 8px">
+            <div class="field" style="flex: 1"><label for="jam">Jam</label><input id="jam" name="jam" type="number" inputmode="numeric" min="0" max="24" required value="<%= current ? Math.floor(current.live_minutes / 60) : '' %>" style="height: 52px; padding: 0 12px; border: 1px solid #c6c6c6; border-radius: 10px; font: 600 20px var(--sans)"></div>
+            <div class="field" style="flex: 1"><label for="menit">Menit</label><input id="menit" name="menit" type="number" inputmode="numeric" min="0" max="59" required value="<%= current ? current.live_minutes % 60 : '' %>" style="height: 52px; padding: 0 12px; border: 1px solid #c6c6c6; border-radius: 10px; font: 600 20px var(--sans)"></div>
+          </div>
+        </fieldset>
+
+        <div class="field"><label for="revenue" style="font-size: 16px; font-weight: 600; color: var(--ink)">Total pendapatan live (Rp) *</label>
+          <span class="muted">Admin silakan isi 0. Hanya angka, contoh: 1750000</span>
+          <input id="revenue" name="revenue" type="text" inputmode="numeric" required placeholder="1750000" value="<%= current ? current.revenue : '' %>" style="font-size: 20px; font-weight: 600; height: 52px">
+        </div>
+
+        <div class="field"><label for="discount" style="font-size: 16px; font-weight: 600; color: var(--ink)">Total diskon live (Rp) *</label>
+          <span class="muted">Total potongan / voucher yang diberikan saat live. Admin silakan isi 0.</span>
+          <input id="discount" name="discount" type="text" inputmode="numeric" required placeholder="0" value="<%= current ? current.discount : '' %>" style="font-size: 20px; font-weight: 600; height: 52px">
+        </div>
+
+        <fieldset style="border: 0; padding: 0; margin: 0">
+          <legend style="font-size: 16px; font-weight: 600; padding: 0">Cek pelanggaran &amp; tampilan produk *</legend>
+          <p class="muted" style="margin-top: 8px">Cek pelanggaran saat live &amp; di video</p>
+          <div class="chips" style="margin-top: 6px">
+            <label class="chip"><input type="radio" name="violation" value="ya" <%= !current || current.violation_check ? 'checked' : '' %>> Ya</label>
+            <label class="chip"><input type="radio" name="violation" value="tidak" <%= current && !current.violation_check ? 'checked' : '' %>> Tidak</label>
+          </div>
+          <p class="muted" style="margin-top: 12px">Cek tampilan produk saat live</p>
+          <div class="chips" style="margin-top: 6px">
+            <label class="chip"><input type="radio" name="display" value="ya" <%= !current || current.display_check ? 'checked' : '' %>> Ya</label>
+            <label class="chip"><input type="radio" name="display" value="tidak" <%= current && !current.display_check ? 'checked' : '' %>> Tidak</label>
+          </div>
+        </fieldset>
+
+        <div class="field"><label for="suggestion" style="font-size: 16px; font-weight: 600; color: var(--ink)">Masukan dan saran untuk tampilan produk</label>
+          <span class="muted">Opsional — tulis masukan atau saran kamu.</span>
+          <textarea id="suggestion" name="suggestion" rows="3" placeholder="Opsional…"><%= current ? (current.suggestion || '') : '' %></textarea>
+        </div>
+
+        <button class="btn block" type="submit">Kirim laporan</button>
+      </form>
+    </section>
+  <% } %>
+
+  <section class="section">
+    <div class="head"><h2>Riwayat laporan</h2></div>
+    <div class="card list">
+      <% if (!history.length) { %><p class="muted" style="padding: 14px 0">Belum ada laporan.</p><% } %>
+      <% history.forEach(function (h) { %>
+        <div class="row">
+          <a class="grow" href="?tanggal=<%= h.report_date %>" style="font-weight: 600; text-decoration: none"><%= h.report_date %></a>
+          <span class="muted"><%= durasi(h.live_minutes) %></span>
+          <span style="font-weight: 600; min-width: 120px; text-align: right"><%= rupiah(h.revenue) %></span>
+        </div>
+      <% }) %>
+    </div>
+  </section>
+</main>
+</body>
+</html>

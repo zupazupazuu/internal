@@ -1,0 +1,134 @@
+<% const isManager = user.role === 'manager'; %>
+<%- include('partials/head', { pageTitle: 'Dasbor ' + dept.name }) %>
+<%- include('partials/topbar', { badge: (isManager ? 'Manajer · ' : 'Direksi · ') + dept.name }) %>
+<main class="wrap narrow" style="padding-bottom: 64px">
+  <div style="margin-top: 28px">
+    <h1>Dasbor <%= dept.name %></h1>
+    <p class="muted" style="margin-top: 6px"><%= isManager ? 'Hanya data departemen kamu' : 'Dilihat sebagai direksi' %> · <%= dateLabel %></p>
+  </div>
+  <% if (flash === 'masuk') { %><div class="flash" role="status">Absen masuk tercatat.</div><% } %>
+  <% if (flash === 'pulang') { %><div class="flash" role="status">Absen pulang tercatat.</div><% } %>
+  <% if (flash === 'bulanan') { %><div class="flash" role="status">Laporan bulanan terkirim ke direksi.</div><% } %>
+
+  <% if (dept.key === 'finance_ga' || dept.key === 'hrd') { %><%- include('partials/fhr-tabs', { current: 'tim', deptKey: dept.key }) %><% } %>
+  <% if (isManager) { %><%- include('partials/attendance') %><% } %>
+  <% if (dept.key === 'sales') { %>
+    <a class="card" href="/dept/sales/rekap" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; text-decoration: none"><span><strong>Rekap live bulanan</strong><br><span class="muted">Total omset &amp; diskon live per bulan, per host, permintaan &amp; sorotan</span></span><span aria-hidden="true">→</span></a>
+  <% } %>
+  <% if (dept.key === 'marketing') { %>
+    <a class="card" href="/dept/marketing/kerja" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; text-decoration: none"><span><strong>Interaksi mingguan</strong><br><span class="muted">Instagram &amp; TikTok: tayangan, tingkat interaksi, pengikut baru</span></span><span aria-hidden="true">→</span></a>
+  <% } %>
+  <% if (dept.key === 'operasional') { %>
+    <a class="card" href="/dept/operasional/kpi" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; text-decoration: none"><span><strong>KPI &amp; bonus staf</strong><br><span class="muted">Skor bulanan Packing, Admin marketplace, Admin stock, Purchasing</span></span><span aria-hidden="true">→</span></a>
+  <% } %>
+
+  <div class="grid" style="margin-top: 20px">
+    <div class="card tile"><p class="label">Staf</p><p class="value"><%= team.summary.staff %></p></div>
+    <div class="card tile"><p class="label">Sudah absen</p><p class="value"><%= team.summary.present %> / <%= team.summary.staff %></p><p class="sub">terlambat: <%= team.summary.late %></p></div>
+    <div class="card tile"><p class="label">Sudah lapor</p><p class="value"><%= team.summary.reported %> / <%= team.summary.staff %></p><p class="sub">ceklis: <%= team.summary.checklistPct == null ? '—' : team.summary.checklistPct + ' %' %></p></div>
+    <div class="card tile"><p class="label">Kendala hari ini</p><p class="value"><%= team.summary.issues %></p></div>
+  </div>
+
+  <section class="section">
+    <div class="head"><h2>Laporan staf hari ini</h2><p class="muted">Otomatis dari input harian staf</p></div>
+    <div class="card list">
+      <% if (!team.rows.length) { %>
+        <p class="muted" style="padding: 14px 0">Belum ada akun staf di departemen ini.</p>
+      <% } %>
+      <% team.rows.forEach(function (r) { %>
+        <div class="row">
+          <div class="grow">
+            <p class="name"><%= r.name %></p>
+            <p class="muted"><%= r.team || '—' %> · <%= r.statusLabel %> · masuk <%= r.clockIn || '--:--' %><%= r.late ? ' (terlambat)' : '' %></p>
+          </div>
+          <span class="pill <%= r.report ? 'ok' : 'no' %>"><%= r.report ? 'Sudah lapor' : 'Belum lapor' %></span>
+          <span class="muted" style="min-width: 56px; font-size: 14px"><%= r.report ? (r.report.total == null ? r.report.done + ' input' : r.report.done + ' / ' + r.report.total) : '—' %></span>
+          <% if (r.report && r.report.id) { %><a href="/dept/<%= dept.key %>/laporan/<%= r.report.id %>" style="font-size: 14px; font-weight: 500; padding: 8px 0">Lihat</a><% } else { %><span style="width: 34px"></span><% } %>
+        </div>
+      <% }) %>
+    </div>
+  </section>
+
+
+  <% if (dept.counters.length) { %>
+  <section class="section">
+    <div class="head"><h2>Input staf hari ini</h2><p class="muted">Total dari semua staf</p></div>
+    <div class="grid">
+      <% dept.counters.forEach(function (c) { %>
+        <div class="card tile"><p class="label"><%= c.label %></p><p class="value"><%= team.totals[c.key] %></p></div>
+      <% }) %>
+    </div>
+  </section>
+  <% } %>
+
+  <section class="section">
+    <div class="head"><h2>Bulan ini · <%= month.label %></h2><p class="muted">Ringkasan otomatis untuk laporan bulanan</p></div>
+    <div class="grid">
+      <div class="card tile"><p class="label">Laporan harian masuk</p><p class="value"><%= month.reports %></p></div>
+      <div class="card tile"><p class="label">Hari hadir (semua staf)</p><p class="value"><%= month.attendanceDays %></p><p class="sub">terlambat: <%= month.lateDays %></p></div>
+      <% dept.counters.forEach(function (c) { %>
+        <div class="card tile"><p class="label"><%= c.label %></p><p class="value"><%= month.totals[c.key] %></p></div>
+      <% }) %>
+      <div class="card tile"><p class="label">Kendala terbanyak</p><p style="margin-top: 8px; font-weight: 600"><%= month.topIssue %></p></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="head"><h2>KPI departemen</h2><p class="muted">Target diisi kemudian</p></div>
+    <div class="card list">
+      <% dept.kpis.forEach(function (k) { %>
+        <div class="row"><span class="grow"><%= k %></span><span class="muted">— / [target]</span></div>
+      <% }) %>
+    </div>
+  </section>
+
+  <section class="section">
+    <% if (isManager && editing) { %>
+      <form class="card" method="post" action="/dept/<%= dept.key %>/laporan-bulanan" style="padding: 20px">
+        <input type="hidden" name="_csrf" value="<%= csrf %>">
+        <h2>Laporan bulanan ke direksi</h2>
+        <p class="muted" style="margin-top: 4px"><%= month.label %> · angka bulan ini otomatis ikut terkirim</p>
+        <p class="label-up">Target bulan ini</p>
+        <div class="chips">
+          <% ['Tercapai', 'Hampir', 'Tidak tercapai'].forEach(function (t) { %>
+            <label class="chip"><input type="radio" name="target" value="<%= t %>" required <%= mgrReport && mgrReport.target === t ? 'checked' : '' %>><%= t %></label>
+          <% }) %>
+        </div>
+        <p class="label-up">Kendala utama bulan ini</p>
+        <div class="chips">
+          <% dept.issues.concat(dept.issues.includes('Kurang orang') ? [] : ['Kurang orang']).forEach(function (t, i) { %>
+            <label class="chip"><input type="radio" name="main_issue" value="<%= t %>" <%= (mgrReport ? mgrReport.main_issue === t : i === 0) ? 'checked' : '' %>><%= t %></label>
+          <% }) %>
+        </div>
+        <p class="label-up">Butuh keputusan direksi?</p>
+        <div class="chips">
+          <label class="chip"><input type="radio" name="putusan" value="Tidak" <%= !mgrReport || !mgrReport.needs_decision ? 'checked' : '' %>>Tidak</label>
+          <label class="chip"><input type="radio" name="putusan" value="Ya" <%= mgrReport && mgrReport.needs_decision ? 'checked' : '' %>>Ya</label>
+        </div>
+        <div class="field" style="margin-top: 18px">
+          <label for="note">Catatan (opsional)</label>
+          <textarea id="note" name="note" rows="3" maxlength="1000"><%= mgrReport ? (mgrReport.note || '') : '' %></textarea>
+        </div>
+        <button class="btn block" type="submit" style="margin-top: 20px">Kirim laporan bulanan</button>
+      </form>
+    <% } else { %>
+      <div class="card" style="padding: 20px">
+        <h2>Laporan bulanan ke direksi</h2>
+        <% if (mgrReport) { %>
+          <p class="muted" style="margin-top: 4px"><%= month.label %> · dari <%= mgrReport.name %></p>
+          <div class="grid" style="margin-top: 14px">
+            <div class="tile"><p class="label">Target</p><p style="margin-top: 6px; font-weight: 600"><%= mgrReport.target %></p></div>
+            <div class="tile"><p class="label">Kendala utama</p><p style="margin-top: 6px; font-weight: 600"><%= mgrReport.main_issue || '—' %></p></div>
+            <div class="tile"><p class="label">Butuh keputusan</p><p style="margin-top: 6px; font-weight: 600"><%= mgrReport.needs_decision ? 'Ya' : 'Tidak' %></p></div>
+          </div>
+          <% if (mgrReport.note) { %><p style="margin-top: 12px; white-space: pre-line"><%= mgrReport.note %></p><% } %>
+          <% if (isManager) { %><a class="btn light" href="?ubah=1" style="margin-top: 16px; height: 46px">Ubah laporan bulanan</a><% } %>
+        <% } else { %>
+          <p class="muted" style="margin-top: 6px">Manajer belum mengirim laporan bulan ini.</p>
+        <% } %>
+      </div>
+    <% } %>
+  </section>
+</main>
+</body>
+</html>

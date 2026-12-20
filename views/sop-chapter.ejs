@@ -1,0 +1,35 @@
+<%- include('partials/head', { pageTitle: chapter.title }) %>
+<%- include('partials/topbar', { badge: section.name }) %>
+<main class="wrap" style="padding-bottom: 64px">
+  <a href="/sop" style="display: inline-block; margin-top: 20px; font-size: 14px; padding: 8px 0">← Semua tutorial &amp; SOP</a>
+  <div class="sop-layout">
+    <aside class="sop-side" aria-label="Daftar bab">
+      <details open>
+        <summary>Bab <%= index + 1 %> dari <%= chapters.length %></summary>
+        <ol>
+          <% chapters.forEach(function (c, i) { %>
+            <li><a href="/sop/<%= key %>/<%= c.slug %>"<%- i === index ? ' aria-current="page"' : '' %>><%= c.title %></a></li>
+          <% }) %>
+        </ol>
+      </details>
+    </aside>
+    <article class="sop">
+      <p class="muted"><%= section.name %> · bab <%= index + 1 %></p>
+      <h1 style="margin-top: 6px"><%= chapter.title %></h1>
+      <% if (chapter.toc.length > 2) { %>
+        <nav class="sop-toc" aria-label="Isi bab ini">
+          <p class="label-up" style="margin: 0 0 8px">Isi bab</p>
+          <% chapter.toc.forEach(function (t) { %><a href="#<%= t.id %>"><%= t.text %></a><% }) %>
+        </nav>
+      <% } %>
+      <% if (vault) { %><%- include('partials/vault') %><% } %>
+      <div class="sop-body"><%- chapter.html %></div>
+      <nav class="sop-pager" aria-label="Bab sebelum dan sesudah">
+        <% if (prev) { %><a class="card" href="/sop/<%= key %>/<%= prev.slug %>"><span class="muted">← Sebelumnya</span><br><strong><%= prev.title %></strong></a><% } else { %><span></span><% } %>
+        <% if (next) { %><a class="card" href="/sop/<%= key %>/<%= next.slug %>" style="text-align: right"><span class="muted">Berikutnya →</span><br><strong><%= next.title %></strong></a><% } %>
+      </nav>
+    </article>
+  </div>
+</main>
+</body>
+</html>

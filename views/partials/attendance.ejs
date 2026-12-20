@@ -1,0 +1,13 @@
+<div class="card attend">
+  <div class="times">
+    <div><p class="muted" style="font-size: 12px">Absen masuk</p><p class="t"><%= attendance.clockIn || '--:--' %></p></div>
+    <div><p class="muted" style="font-size: 12px">Absen pulang</p><p class="t"><%= attendance.clockOut || '--:--' %></p></div>
+    <div><p class="muted" style="font-size: 12px">Status</p><p style="font-size: 15px; font-weight: 600; padding-top: 8px"><%= !attendance.clockIn ? 'Belum absen' : (!attendance.clockOut ? 'Sedang bekerja' : 'Sudah pulang') %></p></div>
+  </div>
+  <% if (!attendance.clockOut) { %>
+  <form method="post" action="/dept/<%= dept.key %>/absen">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <button class="btn" type="submit" style="width: 100%; height: 56px"><%= attendance.clockIn ? 'Absen pulang' : 'Absen masuk' %></button>
+  </form>
+  <% } %>
+</div>

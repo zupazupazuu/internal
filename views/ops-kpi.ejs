@@ -1,0 +1,65 @@
+<%- include('partials/head', { pageTitle: 'KPI Operasional' }) %>
+<%- include('partials/topbar', { badge: (user.role === 'manager' ? 'Manajer' : 'Direksi') + ' · Operasional' }) %>
+<main class="wrap narrow" style="padding-bottom: 64px">
+  <a href="/dept/operasional" style="display: inline-block; margin-top: 20px; font-size: 14px; padding: 8px 0">← Dasbor Operasional</a>
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin-top: 8px">
+    <div><h1>KPI &amp; bonus Operasional</h1><p class="muted" style="margin-top: 6px"><%= periodLabel %><%= isCurrent ? ' · berjalan, skor masih bisa berubah' : '' %></p></div>
+    <form method="get" action="/dept/operasional/kpi" style="display: flex; gap: 6px; margin: 0">
+      <label for="bulan" style="position: absolute; left: -9999px">Bulan</label>
+      <input id="bulan" type="month" name="bulan" value="<%= period %>" style="height: 40px; padding: 0 10px; border: 1px solid #c6c6c6; border-radius: 999px; font: 14px var(--sans)">
+      <button class="btn light small" type="submit">Lihat</button>
+    </form>
+  </div>
+
+  <section class="section">
+    <div class="card list">
+      <% rows.forEach(function (r) { %>
+        <div class="row">
+          <div class="grow"><p class="name"><a href="?bulan=<%= period %>&staff=<%= r.id %>#s<%= r.id %>" style="text-decoration: none"><%= r.name %></a></p><p class="muted"><%= r.team || '—' %> · <%= r.statusLabel %></p></div>
+          <% if (r.score) { %>
+            <span style="font-weight: 600; font-size: 18px; min-width: 70px; text-align: right"><%= r.score.score %> <span class="muted" style="font-size: 12px; font-weight: 400">poin</span></span>
+            <span class="pill <%= r.score.bonus.amount ? 'ok' : 'no' %>" style="min-width: 110px; text-align: center"><%= r.score.bonus.amount ? r.score.bonus.label : 'Tanpa bonus' %></span>
+          <% } else { %>
+            <span class="muted">Tim ini belum punya KPI</span>
+          <% } %>
+        </div>
+      <% }) %>
+    </div>
+  </section>
+
+  <% rows.filter(function (r) { return r.score && r.id === openId; }).forEach(function (r) { %>
+    <section class="section" id="s<%= r.id %>">
+      <div class="head"><h2><%= r.name %></h2><p class="muted"><%= r.team %> · <%= r.score.entries %> input bulan ini</p></div>
+      <%- include('partials/kpi-card', { kpi: r.score }) %>
+      <% const manuals = r.score.items.filter(function (k) { return k.manual; }); %>
+      <% if (manuals.length) { %>
+        <div class="card" style="margin-top: 10px">
+          <h3>Nilai dari manajer</h3>
+          <p class="muted" style="margin-top: 4px">KPI ini tidak ada di form staf, jadi manajer yang menilai.</p>
+          <div class="list" style="padding: 6px 0 0">
+            <% manuals.forEach(function (k) { %>
+              <div class="row">
+                <div class="grow"><p style="font-weight: 600; font-size: 14px"><%= k.label %> <span class="muted" style="font-weight: 400">· <%= k.points %> poin</span></p><p class="muted"><%= k.target %></p></div>
+                <% [['1', 'Tercapai'], ['0', 'Tidak']].forEach(function (o) { const on = (o[0] === '1' && k.met === true) || (o[0] === '0' && k.met === false); %>
+                  <form method="post" action="/dept/operasional/kpi/<%= r.id %>" style="margin: 0">
+                    <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="period" value="<%= period %>"><input type="hidden" name="kpi" value="<%= k.key %>"><input type="hidden" name="met" value="<%= on ? 'clear' : o[0] %>">
+                    <button class="btn small <%= on ? '' : 'light' %>" type="submit" aria-pressed="<%= on %>"><%= o[1] %></button>
+                  </form>
+                <% }) %>
+              </div>
+            <% }) %>
+          </div>
+        </div>
+      <% } %>
+    </section>
+  <% }) %>
+
+  <section class="section">
+    <div class="head"><h2>Aturan bonus</h2><p class="muted">Per bulan, dari total poin KPI</p></div>
+    <div class="card list">
+      <% bonusTiers.forEach(function (b) { %><div class="row"><span class="grow"><%= b.min %> – <%= b.max %> poin</span><span style="font-weight: 600"><%= b.label %></span></div><% }) %>
+    </div>
+  </section>
+</main>
+</body>
+</html>

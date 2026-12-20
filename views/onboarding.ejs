@@ -1,0 +1,44 @@
+<%- include('partials/head', { pageTitle: 'Onboarding · ' + slide.title }) %>
+<%- include('partials/topbar', { badge: 'Onboarding' }) %>
+<main class="wrap narrow" style="padding-bottom: 64px">
+  <div style="margin-top: 24px">
+    <p class="muted">Employee Handbook · slide <%= n %> dari <%= total %></p>
+    <h1 style="margin-top: 4px"><%= slide.title %></h1>
+    <% if (pendingOb) { %><p class="muted" style="margin-top: 6px">Selamat datang! Baca semua slide sampai selesai. Setelah itu dasbor kamu terbuka.</p><% } %>
+    <div class="ob-bar" role="progressbar" aria-valuemin="0" aria-valuemax="<%= total %>" aria-valuenow="<%= n %>" aria-label="Kemajuan onboarding"><span style="width: <%= Math.round(n / total * 100) %>%"></span></div>
+  </div>
+
+  <figure class="ob-slide">
+    <img src="/onboarding/img/<%= slide.img %>" alt="Slide <%= n %>: <%= slide.title %>">
+  </figure>
+  <% if (slide.text.length) { %>
+    <details class="ob-text"><summary>Teks slide</summary><% slide.text.forEach(function (t) { %><p><%= t %></p><% }) %></details>
+  <% } %>
+
+  <% if (n < total) { %>
+    <div class="ob-nav">
+      <% if (n > 1) { %><a class="btn light" href="/onboarding?slide=<%= n - 1 %>">← Sebelumnya</a><% } else { %><span></span><% } %>
+      <form method="post" action="/onboarding/lanjut" style="margin: 0"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="slide" value="<%= n %>"><button class="btn" type="submit">Lanjut →</button></form>
+    </div>
+  <% } else if (done) { %>
+    <div class="flash" role="status" style="margin-top: 20px">Onboarding sudah selesai. Kamu bisa membuka handbook ini kapan saja dari menu Tutorial &amp; SOP.</div>
+    <div class="ob-nav"><a class="btn light" href="/onboarding?slide=<%= n - 1 %>">← Sebelumnya</a><a class="btn" href="/">Ke dasbor →</a></div>
+  <% } else if (pendingOb) { %>
+    <form class="card" method="post" action="/onboarding/selesai" style="margin-top: 20px; padding: 18px">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <% if (err) { %><p class="error" role="alert" style="margin: 0 0 12px">Centang pernyataan di bawah dulu.</p><% } %>
+      <label class="check" style="margin: 0"><input type="checkbox" name="setuju" value="1" required> Saya sudah membaca dan memahami Employee Handbook Zupazupazuu, dan bersedia mematuhi semua aturan di dalamnya.</label>
+      <div class="ob-nav" style="margin-top: 14px"><a class="btn light" href="/onboarding?slide=<%= n - 1 %>">← Sebelumnya</a><button class="btn" type="submit">Selesai onboarding</button></div>
+    </form>
+  <% } else { %>
+    <div class="ob-nav"><a class="btn light" href="/onboarding?slide=<%= n - 1 %>">← Sebelumnya</a><a class="btn" href="/">Ke dasbor →</a></div>
+  <% } %>
+
+  <details class="ob-list"><summary>Semua slide</summary><ol>
+    <% slides.forEach(function (s) { const open = !pendingOb || s.n <= seen + 1; %>
+      <li><% if (open) { %><a href="/onboarding?slide=<%= s.n %>"<%- s.n === n ? ' aria-current="page"' : '' %>><%= s.title %></a><% } else { %><span class="muted"><%= s.title %></span><% } %></li>
+    <% }) %>
+  </ol></details>
+</main>
+</body>
+</html>

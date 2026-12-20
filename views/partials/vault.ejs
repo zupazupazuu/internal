@@ -1,0 +1,56 @@
+<section class="vault" id="brankas" aria-labelledby="brankas-h">
+  <h3 id="brankas-h">Email &amp; kata sandi</h3>
+  <p class="muted">Hanya untuk tim <%= section.name %> dan direksi. Jangan disalin ke chat atau dokumen lain.</p>
+  <% if (!vault.ready) { %>
+    <p class="vault-off">Brankas belum aktif: isi variabel <strong>VAULT_KEY</strong> di Railway.</p>
+  <% } else { %>
+    <div class="vault-list">
+      <% if (!vault.rows.length) { %><p class="muted">Belum ada akun.</p><% } %>
+      <% vault.rows.forEach(function (a) { %>
+        <div class="card vault-item">
+          <p class="name"><%= a.system %></p>
+          <% if (a.url) { %><p><a href="<%= a.url %>" target="_blank" rel="noopener"><%= a.url.replace(/^https?:\/\//, '').replace(/\/$/, '') %></a></p><% } %>
+          <dl>
+            <% if (a.login) { %><dt>Akun</dt><dd><code><%= a.login %></code></dd><% } %>
+            <% if (a.secret === null) { %><dt>Kata sandi</dt><dd class="muted">Tidak bisa dibuka (VAULT_KEY berbeda)</dd>
+            <% } else if (a.secret) { %><dt>Kata sandi</dt><dd><details class="reveal"><summary>Lihat kata sandi</summary><code><%= a.secret %></code></details></dd><% } %>
+          </dl>
+          <% if (a.note) { %><p class="muted" style="margin-top: 6px"><%= a.note %></p><% } %>
+          <% if (vault.canEdit) { %>
+            <details class="vault-edit">
+              <summary>Ubah</summary>
+              <form method="post" action="/sop/<%= key %>/akses" class="stack">
+                <input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="id" value="<%= a.id %>">
+                <label>Nama sistem<input name="system" value="<%= a.system %>" required maxlength="120"></label>
+                <label>Tautan<input name="url" type="url" value="<%= a.url || '' %>"></label>
+                <label>Email / username<input name="login" value="<%= a.login || '' %>" autocomplete="off"></label>
+                <label>Kata sandi baru<input name="secret" type="text" autocomplete="off" placeholder="Kosongkan kalau tidak diganti"></label>
+                <label class="check"><input type="checkbox" name="clear_secret" value="1"> Hapus kata sandi</label>
+                <label>Catatan<input name="note" value="<%= a.note || '' %>" maxlength="500"></label>
+                <button class="btn" type="submit">Simpan</button>
+              </form>
+              <form method="post" action="/sop/<%= key %>/akses/<%= a.id %>/hapus" style="margin-top: 8px">
+                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                <button class="btn light small" type="submit">Hapus akun ini</button>
+              </form>
+            </details>
+          <% } %>
+        </div>
+      <% }) %>
+    </div>
+    <% if (vault.canEdit) { %>
+      <details class="vault-edit card" style="margin-top: 12px">
+        <summary>+ Tambah akun</summary>
+        <form method="post" action="/sop/<%= key %>/akses" class="stack">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <label>Nama sistem<input name="system" required maxlength="120" placeholder="Contoh: Shopee Seller Center"></label>
+          <label>Tautan<input name="url" type="url" placeholder="https://"></label>
+          <label>Email / username<input name="login" autocomplete="off"></label>
+          <label>Kata sandi<input name="secret" type="text" autocomplete="off"></label>
+          <label>Catatan<input name="note" maxlength="500"></label>
+          <button class="btn" type="submit">Tambah</button>
+        </form>
+      </details>
+    <% } %>
+  <% } %>
+</section>

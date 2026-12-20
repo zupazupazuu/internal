@@ -1,0 +1,41 @@
+<%# Laporan harian staff: ceklis tugas, hitungan, kendala. Butuh: dept, report, editing. %>
+  <% if (!editing && report) { %>
+    <div class="card" style="margin-top: 24px; text-align: center; padding: 36px 24px">
+      <h2>Laporan hari ini terkirim</h2>
+      <p class="muted" style="margin-top: 8px; font-size: 15px">Terakhir diperbarui <%= report.updated %>. Ceklis selesai: <%= report.tasks.length %> dari <%= dept.tasks.length %>.</p>
+      <a class="btn light" href="?ubah=1" style="margin-top: 16px; height: 46px">Ubah laporan</a>
+    </div>
+  <% } else { %>
+    <form method="post" action="/dept/<%= dept.key %>/laporan">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="card" style="margin-top: 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px">
+        <span class="muted" style="font-size: 14px">Laporan hari ini</span>
+        <span class="pill <%= report ? 'ok' : 'no' %>"><%= report ? 'Sedang diubah' : 'Belum dikirim' %></span>
+      </div>
+
+      <p class="label-up">Ceklis tugas</p>
+      <% dept.tasks.forEach(function (t, i) { %>
+        <label class="check"><input type="checkbox" name="tasks" value="<%= i %>" <%= report && report.tasks.includes(t) ? 'checked' : '' %>><%= t %></label>
+      <% }) %>
+
+      <% if (dept.counters.length) { %><p class="label-up">Jumlah hari ini</p><% } %>
+      <% if (dept.autoSources && dept.autoSources.length) { %>
+        <p class="muted" style="margin-top: <%= dept.counters.length ? '0' : '24px' %>; margin-bottom: 8px; font-size: 13px">Angka <%= dept.autoSources.join(', ') %> diambil otomatis — tidak perlu diisi.</p>
+      <% } %>
+      <% dept.counters.forEach(function (c) { %>
+        <div class="counter">
+          <label for="c_<%= c.key %>"><%= c.label %></label>
+          <input id="c_<%= c.key %>" name="c_<%= c.key %>" type="number" inputmode="numeric" min="0" step="1" value="<%= report ? (report.counters[c.key] || 0) : 0 %>">
+        </div>
+      <% }) %>
+
+      <p class="label-up">Ada kendala?</p>
+      <div class="chips">
+        <% dept.issues.forEach(function (iss, i) { %>
+          <label class="chip"><input type="radio" name="issue" value="<%= iss %>" <%= (report ? report.issue === iss : i === 0) ? 'checked' : '' %>><%= iss %></label>
+        <% }) %>
+      </div>
+
+      <button class="btn block" type="submit" style="margin-top: 28px">Kirim laporan</button>
+    </form>
+  <% } %>

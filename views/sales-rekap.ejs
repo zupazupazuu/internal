@@ -1,0 +1,76 @@
+<%- include('partials/head', { pageTitle: 'Rekap Sales' }) %>
+<%- include('partials/topbar', { badge: (user.role === 'manager' ? 'Manajer' : 'Direksi') + ' · Sales' }) %>
+<main class="wrap narrow" style="padding-bottom: 64px">
+  <a href="/dept/sales" style="display: inline-block; margin-top: 20px; font-size: 14px; padding: 8px 0">← Dasbor Sales</a>
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin-top: 8px">
+    <div><h1>Rekap live · <%= periodLabel %></h1><p class="muted" style="margin-top: 6px">Dari laporan harian host live</p></div>
+    <form method="get" action="/dept/sales/rekap" style="display: flex; gap: 6px; margin: 0">
+      <label for="bulan" style="position: absolute; left: -9999px">Bulan</label>
+      <input id="bulan" type="month" name="bulan" value="<%= period %>" style="height: 40px; padding: 0 10px; border: 1px solid #c6c6c6; border-radius: 999px; font: 14px var(--sans)">
+      <button class="btn light small" type="submit">Lihat</button>
+    </form>
+  </div>
+
+  <section class="section">
+    <div class="grid">
+      <div class="card tile dark"><p class="label">Total omset live</p><p class="value" style="font-size: 22px"><%= rupiah(total.revenue) %></p><p class="sub"><%= periodLabel %></p></div>
+      <div class="card tile dark"><p class="label">Total diskon live</p><p class="value" style="font-size: 22px"><%= rupiah(total.discount) %></p><p class="sub"><%= total.revenue ? (total.discount / total.revenue * 100).toFixed(1).replace('.', ',') + ' % dari omset' : '' %></p></div>
+      <div class="card tile"><p class="label">Total durasi live</p><p class="value" style="font-size: 20px"><%= durasi(total.minutes) %></p></div>
+      <div class="card tile"><p class="label">Laporan masuk</p><p class="value"><%= total.reports %></p><p class="sub">pelanggaran "tidak": <%= total.violationNo %> · tampilan produk "tidak": <%= total.displayNo %></p></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="head"><h2>Per host</h2></div>
+    <div class="table-box">
+      <table style="min-width: 640px">
+        <thead><tr><th scope="col" style="width: 28%">Nama</th><th scope="col" style="width: 14%">Hari lapor</th><th scope="col" style="width: 20%">Durasi</th><th scope="col" style="width: 19%">Omset</th><th scope="col" style="width: 19%">Diskon</th></tr></thead>
+        <tbody>
+          <% if (!hosts.length) { %><tr><td colspan="5" class="muted">Belum ada laporan bulan ini.</td></tr><% } %>
+          <% hosts.forEach(function (h) { %>
+            <tr><th scope="row"><%= h.name %><br><span class="muted"><%= h.team || '' %></span></th><td><%= h.days %></td><td><%= durasi(h.minutes) %></td><td style="font-weight: 600"><%= rupiah(h.revenue) %></td><td><%= rupiah(h.discount) %></td></tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="head"><h2>Tren 6 bulan</h2></div>
+    <% const maxRev = Math.max.apply(null, trend.map(function (t) { return t.revenue; }).concat([1])); %>
+    <div class="card list">
+      <% trend.forEach(function (t) { %>
+        <div class="row">
+          <span style="width: 130px; flex-shrink: 0"><%= t.label %></span>
+          <span class="grow" style="display: flex; align-items: center; gap: 8px">
+            <span aria-hidden="true" style="height: 10px; border-radius: 999px; background: var(--ink); width: <%= Math.max(2, Math.round(t.revenue / maxRev * 100)) %>%"></span>
+          </span>
+          <span style="font-weight: 600; min-width: 130px; text-align: right"><%= rupiah(t.revenue) %></span>
+          <span class="muted" style="min-width: 130px; text-align: right">diskon <%= rupiah(t.discount) %></span>
+        </div>
+      <% }) %>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="head"><h2>Laporan harian</h2><p class="muted">Permintaan &amp; sorotan dari pembeli</p></div>
+    <div class="card list">
+      <% if (!list.length) { %><p class="muted" style="padding: 14px 0">Belum ada laporan.</p><% } %>
+      <% list.forEach(function (r) { %>
+        <div class="row" style="align-items: flex-start">
+          <div class="grow">
+            <p class="name"><%= r.name %> <span class="muted" style="font-weight: 400">· <%= r.report_date %> · <%= durasi(r.live_minutes) %></span></p>
+            <p style="margin-top: 4px; font-size: 14px"><strong>Permintaan:</strong> <%= r.demand %></p>
+            <p style="margin-top: 2px; font-size: 14px"><strong>Sorotan:</strong> <%= r.highlight %></p>
+            <% if (r.suggestion) { %><p style="margin-top: 2px; font-size: 14px"><strong>Saran tampilan produk:</strong> <%= r.suggestion %></p><% } %>
+            <p class="muted" style="margin-top: 4px">Pelanggaran: <%= r.violation_check ? 'Ya' : 'Tidak' %> · Tampilan produk: <%= r.display_check ? 'Ya' : 'Tidak' %><% if (r.screenshot_id) { %> · <a href="/dept/sales/bukti/<%= r.screenshot_id %>" target="_blank" rel="noopener">Tangkapan layar</a><% } %></p>
+          </div>
+          <span style="text-align: right; white-space: nowrap"><strong><%= rupiah(r.revenue) %></strong><br><span class="muted">diskon <%= rupiah(r.discount) %></span></span>
+        </div>
+      <% }) %>
+    </div>
+  </section>
+
+</main>
+</body>
+</html>

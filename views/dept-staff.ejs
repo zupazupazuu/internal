@@ -1,0 +1,17 @@
+<%- include('partials/head', { pageTitle: 'Dasbor ' + dept.name }) %>
+<%- include('partials/topbar', { badge: 'Staf · ' + dept.name }) %>
+<main class="wrap narrow" style="padding-bottom: 64px">
+  <div style="margin-top: 28px">
+    <h1>Dasbor <%= dept.name %></h1>
+    <p class="muted" style="margin-top: 6px"><%= user.team || dept.name %> · <%= dateLabel %></p>
+  </div>
+  <% if (flash === 'masuk') { %><div class="flash" role="status">Absen masuk tercatat.</div><% } %>
+  <% if (flash === 'pulang') { %><div class="flash" role="status">Absen pulang tercatat. Terima kasih!</div><% } %>
+  <% if (flash === 'laporan') { %><div class="flash" role="status">Laporan terkirim. Manajer kamu sudah bisa melihatnya.</div><% } %>
+
+  <%- include('partials/attendance') %>
+
+  <%- include('partials/daily-report') %>
+</main>
+</body>
+</html>

@@ -1,0 +1,15 @@
+<div class="card" style="padding: 18px">
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px">
+    <h3>KPI <%= kpi.teamName %> · <%= kpi.label %></h3>
+    <span style="font-size: 22px; font-weight: 600"><%= kpi.score %> <span class="muted" style="font-size: 13px; font-weight: 400">/ 100 poin</span></span>
+  </div>
+  <p class="muted" style="margin-top: 4px">Bonus: <strong style="color: var(--ink)"><%= kpi.bonus.label %></strong><%= kpi.pending ? ' · sementara, ' + kpi.pending + ' KPI belum ada nilai' : '' %></p>
+  <div class="list" style="padding: 6px 0 0">
+    <% kpi.items.forEach(function (k) { %>
+      <div class="row">
+        <div class="grow"><p style="font-weight: 600; font-size: 14px"><%= k.label %> <span class="muted" style="font-weight: 400">· <%= k.points %> poin</span></p><p class="muted"><%= k.target %> · <%= k.actual %></p></div>
+        <span class="pill <%= k.met ? 'ok' : 'no' %>" style="<%= k.met == null ? 'background: #fff; color: var(--muted); border: 1px dashed #c6c6c6' : '' %>"><%= k.met == null ? 'Belum ada data' : (k.met ? 'Tercapai' : 'Belum tercapai') %></span>
+      </div>
+    <% }) %>
+  </div>
+</div>

@@ -1,0 +1,28 @@
+<%- include('partials/head', { pageTitle: 'Laporan ' + rep.name }) %>
+<%- include('partials/topbar', { badge: (user.role === 'manager' ? 'Manajer · ' : 'Direksi · ') + dept.name }) %>
+<main class="wrap narrow" style="padding-bottom: 64px">
+  <a href="/dept/<%= dept.key %>" style="display: inline-block; margin-top: 20px; font-size: 14px; padding: 8px 0">← Dasbor <%= dept.name %></a>
+  <h1 style="margin-top: 8px"><%= rep.name %></h1>
+  <p class="muted" style="margin-top: 6px"><%= rep.team || dept.name %> · <%= rep.work_date %> · dikirim <%= rep.updated %></p>
+
+  <section class="section">
+    <div class="head"><h2>Ceklis</h2><p class="muted"><%= rep.tasks.length %> dari <%= dept.tasks.length %> selesai</p></div>
+    <div class="card list">
+      <% dept.tasks.forEach(function (t) { const done = rep.tasks.includes(t); %>
+        <div class="row"><span class="grow"><%= t %></span><span class="pill <%= done ? 'ok' : 'no' %>"><%= done ? 'Selesai' : 'Belum' %></span></div>
+      <% }) %>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="head"><h2><%= dept.counters.length ? 'Jumlah' : 'Kendala' %></h2></div>
+    <div class="grid">
+      <% dept.counters.forEach(function (c) { %>
+        <div class="card tile"><p class="label"><%= c.label %></p><p class="value"><%= rep.counters[c.key] || 0 %></p></div>
+      <% }) %>
+      <div class="card tile"><p class="label">Kendala</p><p style="margin-top: 8px; font-weight: 600"><%= rep.issue || 'Tidak ada' %></p></div>
+    </div>
+  </section>
+</main>
+</body>
+</html>
